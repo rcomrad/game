@@ -16,7 +16,7 @@ protected:
                                              uint32_t a_height);
     gpu::buffer::BaseBuffer createBaseBuffer(
         gpu::sprite::RawTexture& a_texture);
-    gpu::buffer::StagingBuffer createStagingBuffer();
+    gpu::buffer::StagingBuffer createStagingBuffer(vk::DeviceSize a_size);
     vk::UniquePipelineLayout createPipelineLayout();
 
     gpu::sprite::Sprite createSprite(gpu::sprite::RawTexture& a_texture);

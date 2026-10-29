@@ -27,9 +27,9 @@ SpriteFixture::createBaseBuffer(gpu::sprite::RawTexture& a_texture)
 }
 
 gpu::buffer::StagingBuffer
-SpriteFixture::createStagingBuffer()
+SpriteFixture::createStagingBuffer(vk::DeviceSize a_size)
 {
-    return gpu::buffer::StagingBuffer(getLogicDevice(), 64);
+    return gpu::buffer::StagingBuffer(getLogicDevice(), a_size);
 }
 
 vk::UniquePipelineLayout

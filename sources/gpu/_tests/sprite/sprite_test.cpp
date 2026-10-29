@@ -12,7 +12,7 @@ TEST_F(SpriteFixture, SpriteBuildsViewAndPushData)
     auto texture     = createRawTexture(size_x, size_y);
 
     auto image_memory = createBaseBuffer(texture);
-    auto staging      = createStagingBuffer();
+    auto staging      = createStagingBuffer(size_x * size_y * 4 + 10);
     EXPECT_NO_THROW(texture.writeToBuffer(getQueue(), getCommandPool(),
                                           image_memory, staging));
 
