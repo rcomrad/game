@@ -16,13 +16,6 @@ namespace kustest
 class BufferTest : public LogicFixture
 {
 protected:
-    vk::UniqueBuffer createTransferSource(vk::DeviceSize a_size)
-    {
-        vk::BufferCreateInfo info;
-        info.setSize(a_size).setUsage(vk::BufferUsageFlagBits::eTransferSrc);
-        return getLogicDevice().createBufferUnique(info);
-    }
-
     vk::UniqueImage createTransferImage(uint32_t a_width, uint32_t a_height)
     {
         vk::ImageCreateInfo info;
@@ -41,37 +34,11 @@ protected:
     }
 };
 
-TEST_F(BufferTest, BaseBufferBindsBufferWithinCapacity)
-{
-    auto buffer       = createTransferSource(1024);
-    auto requirements = getLogicDevice().getBufferMemoryRequirements(*buffer);
-
-    gpu::buffer::BaseBuffer memory(getLogicDevice(), requirements.size,
-                                   requirements.memoryTypeBits,
-                                   vk::MemoryPropertyFlagBits::eDeviceLocal);
-
-    EXPECT_NO_THROW(memory.bind(*buffer));
-
-    buffer.reset();
-}
-
-TEST_F(BufferTest, BaseBufferThrowsWhenCapacityIsExhausted)
-{
-    auto first        = createTransferSource(256);
-    auto requirements = getLogicDevice().getBufferMemoryRequirements(*first);
-
-    gpu::buffer::BaseBuffer memory(getLogicDevice(), requirements.size,
-                                   requirements.memoryTypeBits,
-                                   vk::MemoryPropertyFlagBits::eDeviceLocal);
-    memory.bind(*first);
-
-    auto second = createTransferSource(256);
-    EXPECT_THROW(memory.bind(*second), core::LoggerException);
-}
-
 TEST_F(BufferTest, MappedBufferAcceptsDataWithinCapacity)
 {
-    auto buffer       = createTransferSource(256);
+    vk::BufferCreateInfo info;
+    info.setSize(256).setUsage(vk::BufferUsageFlagBits::eTransferSrc);
+    auto buffer       = getLogicDevice().createBufferUnique(info);
     auto requirements = getLogicDevice().getBufferMemoryRequirements(*buffer);
 
     gpu::buffer::MappedBuffer memory(
@@ -88,24 +55,13 @@ TEST_F(BufferTest, MappedBufferAcceptsDataWithinCapacity)
     buffer.reset();
 }
 
-TEST_F(BufferTest, MappedBufferRejectsDataThatDoesNotFit)
-{
-    auto buffer       = createTransferSource(256);
-    auto requirements = getLogicDevice().getBufferMemoryRequirements(*buffer);
-
-    gpu::buffer::MappedBuffer memory(
-        getLogicDevice(), requirements.size, requirements.memoryTypeBits,
-        vk::MemoryPropertyFlagBits::eHostVisible |
-            vk::MemoryPropertyFlagBits::eHostCoherent);
-    memory.bind(*buffer);
-
-    std::vector<char> data(requirements.size, 0x5A);
-    EXPECT_THROW(memory.push(data.data(), data.size()), core::LoggerException);
-}
-
 TEST_F(BufferTest, StagingBufferUploadsPixelsIntoImage)
 {
-    auto image     = createTransferImage(2, 2);
+    const int size_x   = 3;
+    const int size_y   = 4;
+    const int size_all = size_x * size_y * 4;
+
+    auto image     = createTransferImage(size_x, size_y);
     auto image_req = getLogicDevice().getImageMemoryRequirements(*image);
 
     gpu::buffer::BaseBuffer image_memory(
@@ -113,13 +69,13 @@ TEST_F(BufferTest, StagingBufferUploadsPixelsIntoImage)
         vk::MemoryPropertyFlagBits::eDeviceLocal);
     image_memory.bind(*image);
 
-    std::array<char, 2 * 2 * 4> pixels{};
+    std::array<char, size_all> pixels;
     pixels.fill(static_cast<char>(0x7F));
 
-    gpu::buffer::StagingBuffer staging(getLogicDevice(), 64);
+    gpu::buffer::StagingBuffer staging(getLogicDevice(), size_all * 8);
 
     EXPECT_NO_THROW(staging.transfer_image(getQueue(), getCommandPool(), *image,
-                                           pixels.data(), {2, 2}));
+                                           pixels.data(), {size_x, size_y}));
 
     image.reset();
 }

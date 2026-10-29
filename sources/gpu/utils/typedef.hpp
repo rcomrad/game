@@ -37,10 +37,11 @@ struct SomeIndex
         return *this;
     }
 
-    SomeIndex& operator++(int)
+    SomeIndex operator++(int)
     {
+        SomeIndex result = *this;
         value += 1;
-        return *this;
+        return result;
     }
 };
 

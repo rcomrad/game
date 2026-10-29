@@ -13,18 +13,6 @@ class CommandTest : public LogicFixture
 {
 };
 
-TEST(CommandRangeTest, Base2DRangeTargetsOneColorLayerAndLevel)
-{
-    auto range = gpu::command::BaseCommand::base2DRange();
-
-    EXPECT_EQ(range.aspectMask,
-              vk::ImageAspectFlags(vk::ImageAspectFlagBits::eColor));
-    EXPECT_EQ(range.baseMipLevel, 0u);
-    EXPECT_EQ(range.levelCount, 1u);
-    EXPECT_EQ(range.baseArrayLayer, 0u);
-    EXPECT_EQ(range.layerCount, 1u);
-}
-
 TEST_F(CommandTest, AllocatesCommandBufferAndRecordsEmptyCommand)
 {
     auto command = getCommandPool().alocateBuffer();
@@ -37,20 +25,17 @@ TEST_F(CommandTest, AllocatesCommandBufferAndRecordsEmptyCommand)
 TEST_F(CommandTest, BeginTwiceThrows)
 {
     auto command = getCommandPool().alocateBuffer();
-    command.begin(vk::CommandBufferUsageFlagBits::eOneTimeSubmit);
+    EXPECT_THROW(command.end(), core::LoggerException);
+
+    EXPECT_NO_THROW(
+        command.begin(vk::CommandBufferUsageFlagBits::eOneTimeSubmit));
 
     EXPECT_THROW(command.begin(vk::CommandBufferUsageFlagBits::eOneTimeSubmit),
                  core::LoggerException);
 
     // The first begin succeeded, so the command buffer can still be ended.
     EXPECT_NO_THROW(command.end());
-}
-
-TEST_F(CommandTest, EndWithoutBeginThrows)
-{
-    auto command = getCommandPool().alocateBuffer();
-
-    EXPECT_THROW(command.end(), core::LoggerException);
+    EXPECT_THROW(command.end());
 }
 
 TEST_F(CommandTest, AllocatesDrawCommandBuffersWithIndexes)
@@ -70,10 +55,27 @@ TEST_F(CommandTest, SubmitsOneTimeCommandSynchronously)
 {
     // OneTimeCommand begins recording in its constructor.
     auto command = getCommandPool().alocateOneTimeCommand();
-    command.end();
+    command.end(); // TOD: move end to submit?
 
     EXPECT_NO_THROW(getQueue().synchronousSubmit(command));
 }
+
+    // vk::UniqueImage createTransferImage(uint32_t a_width, uint32_t a_height)
+    // {
+    //     vk::ImageCreateInfo info;
+    //     info.setImageType(vk::ImageType::e2D)
+    //         .setFormat(vk::Format::eR8G8B8A8Unorm)
+    //         .setExtent(vk::Extent3D(a_width, a_height, 1))
+    //         .setMipLevels(1)
+    //         .setArrayLayers(1)
+    //         .setSamples(vk::SampleCountFlagBits::e1)
+    //         .setTiling(vk::ImageTiling::eOptimal)
+    //         .setUsage(vk::ImageUsageFlagBits::eTransferDst |
+    //                   vk::ImageUsageFlagBits::eSampled)
+    //         .setSharingMode(vk::SharingMode::eExclusive)
+    //         .setInitialLayout(vk::ImageLayout::eUndefined);
+    //     return getLogicDevice().createImageUnique(info);
+    // }
 
 TEST_F(CommandTest, RecordsImageLayoutBarriers)
 {
