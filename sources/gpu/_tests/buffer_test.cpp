@@ -13,28 +13,8 @@
 namespace kustest
 {
 
-class BufferTest : public LogicFixture
-{
-protected:
-    vk::UniqueImage createTransferImage(uint32_t a_width, uint32_t a_height)
-    {
-        vk::ImageCreateInfo info;
-        info.setImageType(vk::ImageType::e2D)
-            .setFormat(vk::Format::eR8G8B8A8Unorm)
-            .setExtent(vk::Extent3D(a_width, a_height, 1))
-            .setMipLevels(1)
-            .setArrayLayers(1)
-            .setSamples(vk::SampleCountFlagBits::e1)
-            .setTiling(vk::ImageTiling::eOptimal)
-            .setUsage(vk::ImageUsageFlagBits::eTransferDst |
-                      vk::ImageUsageFlagBits::eSampled)
-            .setSharingMode(vk::SharingMode::eExclusive)
-            .setInitialLayout(vk::ImageLayout::eUndefined);
-        return getLogicDevice().createImageUnique(info);
-    }
-};
 
-TEST_F(BufferTest, MappedBufferAcceptsDataWithinCapacity)
+TEST_F(LogicFixture, MappedBufferAcceptsDataWithinCapacity)
 {
     vk::BufferCreateInfo info;
     info.setSize(256).setUsage(vk::BufferUsageFlagBits::eTransferSrc);
@@ -55,7 +35,7 @@ TEST_F(BufferTest, MappedBufferAcceptsDataWithinCapacity)
     buffer.reset();
 }
 
-TEST_F(BufferTest, StagingBufferUploadsPixelsIntoImage)
+TEST_F(LogicFixture, StagingBufferUploadsPixelsIntoImage)
 {
     const int size_x   = 3;
     const int size_y   = 4;
