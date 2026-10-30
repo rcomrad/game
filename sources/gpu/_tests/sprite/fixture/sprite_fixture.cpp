@@ -21,6 +21,8 @@ gpu::buffer::BaseBuffer
 SpriteFixture::createBaseBuffer(gpu::sprite::RawTexture& a_texture)
 {
     auto requirements = a_texture.getMemReq(getLogicDevice());
+    // constexpr vk::DeviceSize min_block_size = 1024 * 1024;
+    // const auto block_size = std::max(requirements.size, min_block_size);
     return gpu::buffer::BaseBuffer(getLogicDevice(), requirements.size,
                                    requirements.memoryTypeBits,
                                    vk::MemoryPropertyFlagBits::eDeviceLocal);
