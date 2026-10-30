@@ -1,4 +1,4 @@
-#include "kernel/tester/fixture.hpp"
+ #include "kernel/tester/fixture.hpp"
 
 #include "gpu/utils/typedef.hpp"
 
