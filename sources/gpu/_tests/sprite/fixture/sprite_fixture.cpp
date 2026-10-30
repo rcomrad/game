@@ -1,7 +1,5 @@
 #include "sprite_fixture.hpp"
 
-#include <algorithm>
-
 #include "gpu/_tests/sprite/mock/pixel_array_mock.hpp"
 #include "gpu/sprite/texture_info.hpp"
 
@@ -23,15 +21,7 @@ gpu::buffer::BaseBuffer
 SpriteFixture::createBaseBuffer(gpu::sprite::RawTexture& a_texture)
 {
     auto requirements = a_texture.getMemReq(getLogicDevice());
-
-    // Production allocates one shared block for all sprite images. Allocate a
-    // block bigger than the single test image as well, so the image is
-    // sub-allocated instead of consuming the whole allocation: best-practices
-    // validation warns about dedicated allocations for small images.
-    constexpr vk::DeviceSize min_block_size = 1024 * 1024;
-    const auto block_size = std::max(requirements.size, min_block_size);
-
-    return gpu::buffer::BaseBuffer(getLogicDevice(), block_size,
+    return gpu::buffer::BaseBuffer(getLogicDevice(), requirements.size,
                                    requirements.memoryTypeBits,
                                    vk::MemoryPropertyFlagBits::eDeviceLocal);
 }
@@ -42,16 +32,27 @@ SpriteFixture::createStagingBuffer(vk::DeviceSize a_size)
     return gpu::buffer::StagingBuffer(getLogicDevice(), a_size);
 }
 
-gpu::sprite::Sprite
-SpriteFixture::createSprite(
-    gpu::sprite::RawTexture& a_texture,
-    vk::DescriptorSetLayout a_descriptor_set_layout,
-    vk::DescriptorPool a_descriptor_pool)
+vk::UniquePipelineLayout
+SpriteFixture::createPipelineLayout()
 {
+    auto temp = createDescriptorSetLayout();
+    std::vector<vk::DescriptorSetLayout> layouts{*temp};
+
+    vk::PipelineLayoutCreateInfo info;
+    info.setSetLayouts(layouts);
+    return getLogicDevice().createPipelineLayoutUnique(info);
+}
+
+gpu::sprite::Sprite
+SpriteFixture::createSprite(gpu::sprite::RawTexture& a_texture)
+{
+    m_sprite_descriptor_layout = createDescriptorSetLayout();
+    m_sprite_descriptor_pool   = createDescriptorPool();
+
     gpu::sprite::TextureInfo info;
     info.dimensions = gpu::type::Dimensions(1, 1);
-    return gpu::sprite::Sprite(getLogicDevice(), a_descriptor_set_layout,
-                               a_descriptor_pool, a_texture, info);
+    return gpu::sprite::Sprite(getLogicDevice(), *m_sprite_descriptor_layout,
+                               *m_sprite_descriptor_pool, a_texture, info);
 }
 
 vk::UniqueDescriptorSetLayout

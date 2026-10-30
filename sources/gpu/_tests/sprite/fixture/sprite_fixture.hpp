@@ -17,19 +17,18 @@ protected:
     gpu::buffer::BaseBuffer createBaseBuffer(
         gpu::sprite::RawTexture& a_texture);
     gpu::buffer::StagingBuffer createStagingBuffer(vk::DeviceSize a_size);
+    vk::UniquePipelineLayout createPipelineLayout();
+
+    gpu::sprite::Sprite createSprite(gpu::sprite::RawTexture& a_texture);
+
+private:
+    vk::UniqueDescriptorSetLayout m_sprite_descriptor_layout;
+    vk::UniqueDescriptorPool m_sprite_descriptor_pool;
 
     vk::UniqueDescriptorSetLayout createDescriptorSetLayout();
     vk::UniqueDescriptorPool createDescriptorPool();
     vk::UniquePipelineLayout createPipelineLayout(
         vk::DescriptorSetLayout a_descriptor_set_layout);
-
-    // The descriptor set layout and pool must outlive the returned sprite:
-    // the sprite's descriptor set is allocated from the pool, and the layout
-    // must be the same one used to create the pipeline layout.
-    gpu::sprite::Sprite createSprite(
-        gpu::sprite::RawTexture& a_texture,
-        vk::DescriptorSetLayout a_descriptor_set_layout,
-        vk::DescriptorPool a_descriptor_pool);
 };
 
 } // namespace kustest

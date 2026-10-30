@@ -60,13 +60,13 @@ vk::DescriptorSet
 gpu::sprite::Sprite::createDescriptorSet(
     logic::Device& a_device,
     vk::DescriptorSetLayout a_desc_set_layout,
-    vk::DescriptorPool m_descriptor_pool)
+    vk::DescriptorPool a_descriptor_pool)
 {
 
     vk::DescriptorSetAllocateInfo desc_set_alloc_info;
     desc_set_alloc_info.setPSetLayouts(&a_desc_set_layout)
         .setDescriptorSetCount(1)
-        .setDescriptorPool(m_descriptor_pool);
+        .setDescriptorPool(a_descriptor_pool);
     return a_device.allocateDescriptorSets(desc_set_alloc_info)[0];
 }
 

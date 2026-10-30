@@ -16,19 +16,13 @@ TEST_F(SpriteFixture, SpriteBuildsViewAndPushData)
     EXPECT_NO_THROW(texture.writeToBuffer(getQueue(), getCommandPool(),
                                           image_memory, staging));
 
-    // Descriptor set layout and pool must stay alive for as long as the
-    // sprite: its descriptor set is allocated from the pool and bound when
-    // the sprite is drawn.
-    auto descriptor_layout = createDescriptorSetLayout();
-    auto descriptor_pool   = createDescriptorPool();
-
-    auto sprite = createSprite(texture, *descriptor_layout, *descriptor_pool);
+    auto sprite = createSprite(texture);
     auto view   = sprite.generateSpriteView(4);
     EXPECT_EQ(view.sprite_id, 4);
     EXPECT_EQ(view.size, gpu::type::CoordinateSize(size_x, size_y));
     EXPECT_EQ(view.hitbox_offset, gpu::type::Coordinates(0, 0));
 
-    auto pipeline_layout = createPipelineLayout(*descriptor_layout);
+    auto pipeline_layout = createPipelineLayout();
     auto command         = getCommandPool().alocateBuffer();
     command.begin(vk::CommandBufferUsageFlagBits::eOneTimeSubmit);
 
