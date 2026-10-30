@@ -21,57 +21,31 @@ std::unordered_map<char, gpu::sprite::SpriteView>
 makeCharSprites()
 {
     std::unordered_map<char, gpu::sprite::SpriteView> result;
-    result.emplace('A', gpu::sprite::SpriteView{
-                            5, gpu::type::CoordinateSize(64, 64),
-                            gpu::type::Coordinates(0, 0)});
-    result.emplace('B', gpu::sprite::SpriteView{
-                            6, gpu::type::CoordinateSize(64, 64),
-                            gpu::type::Coordinates(0, 0)});
+    result.emplace('A',
+                   gpu::sprite::SpriteView{5, gpu::type::CoordinateSize(64, 64),
+                                           gpu::type::Coordinates(0, 0)});
+    result.emplace('B',
+                   gpu::sprite::SpriteView{6, gpu::type::CoordinateSize(64, 64),
+                                           gpu::type::Coordinates(0, 0)});
     return result;
 }
 
 } // namespace
-
-TEST(FontTest, EmptyTextProducesNoDrawTasks)
-{
-    gpu::font::Font font(makeCharSprites());
-    std::vector<gpu::sprite::DrawTask> tasks;
-
-    EXPECT_NO_THROW(font.writeText("", {10, 20}, tasks));
-    EXPECT_TRUE(tasks.empty());
-}
 
 TEST(FontTest, WritesOneTaskPerCharacter)
 {
     gpu::font::Font font(makeCharSprites());
     std::vector<gpu::sprite::DrawTask> tasks;
 
+    EXPECT_NO_THROW(font.writeText("", {10, 20}, tasks));
+    EXPECT_TRUE(tasks.empty());
+    tasks.clear();
+
     font.writeText("AB", {10, 20}, tasks);
-
     EXPECT_EQ(tasks.size(), 2u);
-}
+    tasks.clear();
 
-TEST(FontTest, UnknownCharacterThrows)
-{
-    gpu::font::Font font(makeCharSprites());
-    std::vector<gpu::sprite::DrawTask> tasks;
-
-    EXPECT_THROW(font.writeText("C", {10, 20}, tasks),
-                 core::LoggerException);
-}
-
-TEST(FontStorageTest, FindsRegisteredFontAndRejectsUnknownName)
-{
-    std::vector<gpu::font::Font> fonts;
-    fonts.emplace_back(makeCharSprites());
-
-    std::unordered_map<std::string, int> names;
-    names.emplace("main", 0);
-
-    gpu::font::FontStorage storage(std::move(fonts), std::move(names));
-
-    EXPECT_EQ(storage.getFontId("main"), 0);
-    EXPECT_THROW(storage.getFontId("missing"), core::LoggerException);
+    EXPECT_THROW(font.writeText("C", {10, 20}, tasks), core::LoggerException);
 }
 
 TEST(FontStorageTest, WritesTextThroughRegisteredFont)
@@ -83,10 +57,13 @@ TEST(FontStorageTest, WritesTextThroughRegisteredFont)
     names.emplace("main", 0);
 
     gpu::font::FontStorage storage(std::move(fonts), std::move(names));
-    std::vector<gpu::sprite::DrawTask> tasks;
 
+    std::vector<gpu::sprite::DrawTask> tasks;
     EXPECT_NO_THROW(storage.writeText("AB", {0, 0}, 0, tasks));
     EXPECT_EQ(tasks.size(), 2u);
+
+    EXPECT_EQ(storage.getFontId("main"), 0);
+    EXPECT_THROW(storage.getFontId("missing"), core::LoggerException);
 }
 
 } // namespace kustest
