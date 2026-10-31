@@ -1,8 +1,13 @@
-
 #define VULKAN_HPP_DISPATCH_LOADER_DYNAMIC 1
 #include "debug_callback.hpp"
 
 #include <vulkan/vulkan.hpp>
+
+#include <algorithm>
+#include <format>
+#include <mutex>
+#include <string_view>
+#include <vector>
 
 // ******
 
@@ -10,6 +15,143 @@ VULKAN_HPP_DEFAULT_DISPATCH_LOADER_DYNAMIC_STORAGE
 
 namespace
 {
+
+struct MessageLevelRule
+{
+    uint32_t message_id  = 0;
+    bool match_by_id     = false;
+    std::string pattern;
+    core::LogLevel level = core::LogLevel::WARN;
+};
+
+std::mutex&
+rulesMutex()
+{
+    static std::mutex mutex;
+    return mutex;
+}
+
+std::vector<MessageLevelRule>&
+userRules()
+{
+    static std::vector<MessageLevelRule> rules;
+    return rules;
+}
+
+MessageLevelRule
+patternRule(const char* a_pattern, core::LogLevel a_level)
+{
+    MessageLevelRule rule;
+    rule.pattern = a_pattern;
+    rule.level   = a_level;
+    return rule;
+}
+
+const std::vector<MessageLevelRule>&
+defaultRules()
+{
+    static const std::vector<MessageLevelRule> rules = {
+        // Both core checks and GPU-AV are enabled on purpose: the project
+        // prefers the strictest validation configuration. The layer only
+        // warns about the resulting slowdown.
+        patternRule("Both GPU Assisted Validation and Normal Core Check "
+                    "Validation are enabled",
+                    core::LogLevel::INFO),
+        // VK_EXT_debug_utils is required by the debug callback itself.
+        patternRule("Attempting to enable extension VK_EXT_debug_utils",
+                    core::LogLevel::INFO),
+        // GPU-AV forces the features it needs in vkCreateDevice(). These
+        // messages describe the layer's own configuration, not an
+        // application problem. Keep the patterns specific: a new internal
+        // warning should stay visible until it is reviewed.
+        patternRule("vkCreateDevice(): Internal Warning: Forcing",
+                    core::LogLevel::INFO),
+        patternRule(
+            "vkCreateDevice(): Internal Warning: Adding a VkPhysicalDevice",
+            core::LogLevel::INFO),
+        patternRule("vkCreateDevice(): Internal Warning: Ray Query validation "
+                    "option",
+                    core::LogLevel::INFO),
+    };
+    return rules;
+}
+
+bool
+matches(const MessageLevelRule& a_rule,
+        uint32_t a_message_id,
+        std::string_view a_message_id_name,
+        std::string_view a_message)
+{
+    if (a_rule.match_by_id)
+    {
+        return a_rule.message_id == a_message_id;
+    }
+    if (!a_message_id_name.empty() &&
+        a_message_id_name.find(a_rule.pattern) != std::string_view::npos)
+    {
+        return true;
+    }
+    return a_message.find(a_rule.pattern) != std::string_view::npos;
+}
+
+core::LogLevel
+severityToLogLevel(vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity)
+{
+    switch (a_severity)
+    {
+        case vk::DebugUtilsMessageSeverityFlagBitsEXT::eVerbose:
+            return core::LogLevel::SPAM;
+        case vk::DebugUtilsMessageSeverityFlagBitsEXT::eInfo:
+            return core::LogLevel::SPAM;
+        case vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning:
+            return core::LogLevel::WARN;
+        case vk::DebugUtilsMessageSeverityFlagBitsEXT::eError:
+            return core::LogLevel::ERROR;
+        default:
+            return core::LogLevel::WARN;
+    }
+}
+
+core::LogLevel
+getMessageLevel(vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,
+                const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData)
+{
+    const auto default_level = severityToLogLevel(a_severity);
+    if (pCallbackData == nullptr)
+    {
+        return default_level;
+    }
+
+    const auto message_id = pCallbackData->messageIdNumber;
+    const std::string_view id_name =
+        pCallbackData->pMessageIdName != nullptr ? pCallbackData->pMessageIdName
+                                                 : "";
+    const std::string_view message =
+        pCallbackData->pMessage != nullptr ? pCallbackData->pMessage : "";
+
+    {
+        std::lock_guard<std::mutex> lock(rulesMutex());
+        const auto& rules = userRules();
+        for (auto it = rules.rbegin(); it != rules.rend(); ++it)
+        {
+            if (matches(*it, message_id, id_name, message))
+            {
+                return it->level;
+            }
+        }
+    }
+
+    const auto& rules = defaultRules();
+    for (auto it = rules.rbegin(); it != rules.rend(); ++it)
+    {
+        if (matches(*it, message_id, id_name, message))
+        {
+            return it->level;
+        }
+    }
+
+    return default_level;
+}
 
 static VKAPI_ATTR VkBool32 VKAPI_CALL
 debugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT a_severity,
@@ -20,8 +162,9 @@ debugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT a_severity,
     auto type = gpu::hard::DebugCallback::getMsgType(
         static_cast<vk::DebugUtilsMessageTypeFlagBitsEXT>(a_type));
 
-    std::string log_msg =
-        std::format("Vulkan {} log: {}", type, pCallbackData->pMessage);
+    const std::string_view message =
+        pCallbackData->pMessage != nullptr ? pCallbackData->pMessage : "";
+    std::string log_msg = std::format("Vulkan {} log: {}", type, message);
 
     // To print object address
     // for (decltype(pCallbackData->objectCount) i = 0;
@@ -31,22 +174,35 @@ debugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT a_severity,
     //         std::format("\n\t{}", pCallbackData->pObjects[i].objectHandle);
     // }
 
-    switch (static_cast<vk::DebugUtilsMessageSeverityFlagBitsEXT>(a_severity))
+    const auto level = ::getMessageLevel(
+        static_cast<vk::DebugUtilsMessageSeverityFlagBitsEXT>(a_severity),
+        pCallbackData);
+
+    switch (level)
     {
-        case vk::DebugUtilsMessageSeverityFlagBitsEXT::eVerbose:
+        case core::LogLevel::NUN:
+            break;
+        case core::LogLevel::SPAM:
             LOG_SPAM("%s", log_msg);
             break;
-        case vk::DebugUtilsMessageSeverityFlagBitsEXT::eInfo:
-            LOG_SPAM("%s", log_msg);
+        case core::LogLevel::CMD:
+            LOG_CMD("%s", log_msg);
             break;
-        case vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning:
+        case core::LogLevel::TRACE:
+            LOG_TRACE("%s", log_msg);
+            break;
+        case core::LogLevel::INFO:
+            LOG_INFO("%s", log_msg);
+            break;
+        case core::LogLevel::WARN:
             LOG_WARNING("%s", log_msg);
             break;
-        case vk::DebugUtilsMessageSeverityFlagBitsEXT::eError:
+        case core::LogLevel::ERROR:
             LOG_ERROR("%s", log_msg);
             break;
-        default:
-            THROW("Invalid severity code %d", static_cast<int>(a_severity));
+        case core::LogLevel::EXEPT:
+            LOG_EXEPT("%s", log_msg);
+            break;
     }
 
     return VK_FALSE; // The calling function should not be aborted
@@ -57,30 +213,68 @@ debugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT a_severity,
 namespace gpu::hard
 {
 
-/*****************************************************************************/
-// auto void_ptr = a_instance.getProcAddr("vkCreateDebugUtilsMessengerEXT");
-// if (void_ptr == nullptr)
-// {
-//     THROW("No debug messenger");
-// }
-// auto func_ptr =
-//     reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(void_ptr);
+void
+DebugCallback::setMessageLevel(std::string a_pattern, core::LogLevel a_level)
+{
+    if (a_pattern.empty())
+    {
+        return;
+    }
 
-// auto info = generateCreateInfo();
-// VkResult res = func_ptr(
-//     &(*a_instance),
-//     reinterpret_cast<const VkDebugUtilsMessengerCreateInfoEXT*>(&info),
-//     NULL, m_messenger);
-// if (!res)
-// {
-//     THROW("debug utils messenger");
-// }
-/*****************************************************************************/
-// m_messenger = a_instance.createDebugUtilsMessengerEXTUnique(
-//     generateCreateInfo(), nullptr,
-//     ::vk::detail::getDispatchLoaderStatic());
-//     vk::detail::DispatchLoaderDynamic(&vkGetInstanceProcAddr);
-/*****************************************************************************/
+    MessageLevelRule rule;
+    rule.pattern = std::move(a_pattern);
+    rule.level   = a_level;
+
+    std::lock_guard<std::mutex> lock(rulesMutex());
+    auto& rules = userRules();
+    std::erase_if(rules,
+                  [&rule](const MessageLevelRule& a_rule)
+                  {
+                      return !a_rule.match_by_id &&
+                             a_rule.pattern == rule.pattern;
+                  });
+    rules.push_back(std::move(rule));
+}
+
+void
+DebugCallback::setMessageLevelById(uint32_t a_message_id,
+                                   core::LogLevel a_level)
+{
+    MessageLevelRule rule;
+    rule.message_id  = a_message_id;
+    rule.match_by_id = true;
+    rule.level       = a_level;
+
+    std::lock_guard<std::mutex> lock(rulesMutex());
+    auto& rules = userRules();
+    std::erase_if(rules,
+                  [a_message_id](const MessageLevelRule& a_rule)
+                  {
+                      return a_rule.match_by_id &&
+                             a_rule.message_id == a_message_id;
+                  });
+    rules.push_back(std::move(rule));
+}
+
+void
+DebugCallback::removeMessageLevel(std::string_view a_pattern)
+{
+    std::lock_guard<std::mutex> lock(rulesMutex());
+    auto& rules = userRules();
+    std::erase_if(rules,
+                  [a_pattern](const MessageLevelRule& a_rule)
+                  {
+                      return !a_rule.match_by_id &&
+                             a_rule.pattern == a_pattern;
+                  });
+}
+
+void
+DebugCallback::clearMessageLevels()
+{
+    std::lock_guard<std::mutex> lock(rulesMutex());
+    userRules().clear();
+}
 
 void
 DebugCallback::subscribe(vk::Instance a_instance)

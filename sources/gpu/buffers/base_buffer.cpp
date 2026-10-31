@@ -38,7 +38,6 @@ gpu::buffer::BaseBuffer::bind(vk::Buffer a_buffer)
     m_cur_bind += size;
 }
 
-#include <iostream>
 void
 gpu::buffer::BaseBuffer::bind(vk::Image a_image)
 {

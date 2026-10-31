@@ -27,6 +27,13 @@ gpu::hard::Instance::create()
     vk::ValidationFeaturesEXT validation;
     validation.setEnabledValidationFeatures(features);
 
+    // Chain the messenger into the instance create info as well: messages
+    // emitted during vkCreateInstance() are then routed through the same
+    // callback (and the same message level rules) as later messages instead
+    // of being printed by the validation layer with its default formatting.
+    auto messenger_info = DebugCallback::generateCreateInfo();
+    validation.setPNext(&messenger_info);
+
     vk::InstanceCreateInfo info;
     info.setPApplicationInfo(&app_info)
         .setPEnabledLayerNames(layers)
