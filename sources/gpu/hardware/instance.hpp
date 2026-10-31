@@ -7,6 +7,7 @@
 #include "kernel/utility/macroses/holy_trinity.hpp"
 #include <GLFW/glfw3.h>
 
+#include <memory>
 #include <vector>
 
 #include "gpu/utils/vk_converter.hpp"
@@ -19,19 +20,21 @@ namespace gpu::hard
 class Instance : public vk::Instance
 {
 public:
-    Instance();
+    explicit Instance(
+        std::vector<DebugCallback::MessageLevelRule> a_message_levels = {});
     ~Instance();
     HOLY_TRINITY_ONLY_MOVE(Instance);
 
     std::vector<vk::PhysicalDevice> getPhysicalDevices() const;
 
+    DebugCallback& getDebugCallback();
+
     VK_CONVERTER(vk::Instance);
 
 private:
-    DebugCallback m_debug_callback;
+    std::unique_ptr<DebugCallback> m_debug_callback;
 
-    // static vk::UniqueInstance create();
-    static vk::Instance create();
+    vk::Instance create();
 
     static vk::ApplicationInfo getAppInfo();
     static std::vector<const char*> getLayers();

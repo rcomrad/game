@@ -4,9 +4,12 @@ cmake -S . -B build
 cmake --build build  --target kernal_test
 .\bin\kernel_test.exe
 
-How to update deepseak:
-git pull
-pnpm clean
-pnpm install
-pnpm run build
-pnpm dsh web
+Create static variables only if there is no other option, and only after consulting with me. In general, try to avoid them.
+
+Don't use free variables and functions, pack them into classes.
+
+Don't write a simple test to check the default values of structural fields or library errors. The test is actually supposed to test some complex logic or simple logic with a lot of steps. Test can be simple too, but only if it actually checks the behavior of some object. If two or more tests can be combined (because they have a lot in common), combine them.
+
+Consult with me regarding the implementation of multithreading code.
+
+

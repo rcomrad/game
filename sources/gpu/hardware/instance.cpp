@@ -2,9 +2,15 @@
 
 #include <GLFW/glfw3.h>
 
-gpu::hard::Instance::Instance() : vk::Instance(create())
+#include <utility>
+
+gpu::hard::Instance::Instance(
+    std::vector<DebugCallback::MessageLevelRule> a_message_levels)
+    : m_debug_callback(
+          std::make_unique<DebugCallback>(std::move(a_message_levels)))
 {
-    m_debug_callback.subscribe(*this);
+    *static_cast<vk::Instance*>(this) = create();
+    m_debug_callback->subscribe(*this);
 }
 
 gpu::hard::Instance::~Instance()
@@ -31,7 +37,7 @@ gpu::hard::Instance::create()
     // emitted during vkCreateInstance() are then routed through the same
     // callback (and the same message level rules) as later messages instead
     // of being printed by the validation layer with its default formatting.
-    auto messenger_info = DebugCallback::generateCreateInfo();
+    auto messenger_info = m_debug_callback->generateCreateInfo();
     validation.setPNext(&messenger_info);
 
     vk::InstanceCreateInfo info;
@@ -47,6 +53,12 @@ std::vector<vk::PhysicalDevice>
 gpu::hard::Instance::getPhysicalDevices() const
 {
     return this->enumeratePhysicalDevices();
+}
+
+gpu::hard::DebugCallback&
+gpu::hard::Instance::getDebugCallback()
+{
+    return *m_debug_callback;
 }
 
 vk::ApplicationInfo

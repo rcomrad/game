@@ -1,0 +1,12 @@
+How to compile and run project (example with ketnel_test executable):
+mkdir build
+cmake -S . -B build
+cmake --build build  --target kernal_test
+.\bin\kernel_test.exe
+
+How to update deepseak:
+git pull
+pnpm clean
+pnpm install
+pnpm run build
+pnpm dsh web
