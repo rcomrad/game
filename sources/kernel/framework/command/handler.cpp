@@ -3,6 +3,7 @@
 //--------------------------------------------------------------------------------
 
 #include <memory>
+#include <utility>
 
 #include "kernel/framework/core/kernel.hpp"
 #include "kernel/framework/logger/include_me.hpp"
@@ -124,6 +125,24 @@ core::CommandHandler::processCommand(Command& a_command) const
     TeeLogger tee(a_command.m_result_buffer);
 
     auto it = m_command_info.find(a_command.value);
+
+    // Commands may contain spaces (for example "vulkan msglvl clear"). The
+    // first word is parsed as Command::value, so retry with the full command
+    // line when no single-word command matches. This path is intentionally
+    // limited to commands without arguments/variables.
+    if (it == m_command_info.end())
+    {
+        auto full_name = a_command.toString();
+        auto full_it   = m_command_info.find(full_name);
+        if (full_it != m_command_info.end())
+        {
+            a_command.value = std::move(full_name);
+            a_command.arguments.clear();
+            a_command.variables.clear();
+            it = full_it;
+        }
+    }
+
     if (it != m_command_info.end())
     {
         LOG_INFO("Apply command '%s'", a_command.value);

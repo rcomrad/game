@@ -23,6 +23,7 @@ public:
 
     static void create();
     static void destroy() noexcept;
+    static bool isCreated() noexcept;
 
     static Kernel& getInstance() noexcept;
 

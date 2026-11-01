@@ -1,13 +1,9 @@
 #pragma once
 
 #include "kernel/framework/logger/basic/include_me.hpp"
-#include "kernel/utility/synchronization/rw_lock.hpp"
 #include <vulkan/vulkan.hpp>
 
 #include <string>
-#include <string_view>
-#include <unordered_map>
-#include <vector>
 
 #include "level_matcher.hpp"
 
@@ -19,7 +15,11 @@ class MsgPrinter
 public:
     void print(VkDebugUtilsMessageSeverityFlagBitsEXT a_severity,
                VkDebugUtilsMessageTypeFlagsEXT a_type,
-               const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData) const;
+               const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData) const
+        noexcept;
+
+    void clearMessageLevels();
+    void resetMessageLevels();
 
 private:
     LevelMatcher m_lvl_matcher;

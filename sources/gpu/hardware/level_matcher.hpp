@@ -5,9 +5,7 @@
 #include <vulkan/vulkan.hpp>
 
 #include <string>
-#include <string_view>
 #include <unordered_map>
-#include <vector>
 
 namespace gpu::hard
 {
@@ -20,6 +18,7 @@ public:
     void setRule(std::string const& a_name, core::LogLevel a_level);
     void removeRule(std::string const& a_name);
     void clearAllRules();
+    void resetToDefaults();
 
     core::LogLevel getLevel(
         vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,
@@ -29,6 +28,7 @@ private:
     mutable RWLockBase m_mutex;
     std::unordered_map<std::string, core::LogLevel> m_levels;
 
+    // The caller must hold m_mutex.
     void addDefaultMessageLevels();
 
     static core::LogLevel severityToLogLevel(

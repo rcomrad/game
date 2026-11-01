@@ -1,26 +1,20 @@
 #pragma once
 
-#include "kernel/framework/logger/basic/include_me.hpp"
-#include "kernel/utility/synchronization/rw_lock.hpp"
+#include "kernel/framework/command/include_me.hpp"
 #include <vulkan/vulkan.hpp>
-
-#include <string>
-#include <string_view>
-#include <unordered_map>
-#include <vector>
 
 #include "msg_printer.hpp"
 
 namespace gpu::hard
 {
 
-class DebugCallback
+class DebugCallback : public core::CommandCaller
 {
 public:
     DebugCallback();
 
     void subscribe(vk::Instance a_instance);
-    void subscribe(vk::ValidationFeaturesEXT a_validation);
+    void subscribe(vk::ValidationFeaturesEXT& a_validation);
 
 private:
     using UniqueDebugUtilsMessengerExt =
@@ -41,6 +35,9 @@ private:
                   void* pUserData);
 
     vk::DebugUtilsMessengerCreateInfoEXT generateCreateInfo() noexcept;
+
+    COMMAND_HANDLER(clearMsgLevelsCommand, 0);
+    COMMAND_HANDLER(defaultMsgLevelsCommand, 1);
 };
 
 } // namespace gpu::hard

@@ -3,9 +3,6 @@
 #include <vulkan/vulkan.hpp>
 
 #include <format>
-#include <mutex>
-#include <shared_mutex>
-#include <utility>
 
 namespace gpu::hard
 {
@@ -14,14 +11,40 @@ void
 MsgPrinter::print(
     VkDebugUtilsMessageSeverityFlagBitsEXT a_severity,
     VkDebugUtilsMessageTypeFlagsEXT a_type,
-    const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData) const
+    const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData) const noexcept
 {
-    auto const severity =
-        static_cast<vk::DebugUtilsMessageSeverityFlagBitsEXT>(a_severity);
-    auto const type = static_cast<vk::DebugUtilsMessageTypeFlagBitsEXT>(a_type);
-    auto const msg  = std::format("Vulkan {} log: {}", getMsgType(type),
-                                  pCallbackData->pMessage);
-    writeLog(m_lvl_matcher.getLevel(severity, pCallbackData), msg);
+    if (pCallbackData == nullptr || pCallbackData->pMessage == nullptr)
+    {
+        return;
+    }
+
+    try
+    {
+        auto const severity =
+            static_cast<vk::DebugUtilsMessageSeverityFlagBitsEXT>(a_severity);
+        auto const type =
+            static_cast<vk::DebugUtilsMessageTypeFlagBitsEXT>(a_type);
+        auto const msg = std::format("Vulkan {} log: {}", getMsgType(type),
+                                     pCallbackData->pMessage);
+        writeLog(m_lvl_matcher.getLevel(severity, pCallbackData), msg);
+    }
+    catch (...)
+    {
+        // A logging failure must never unwind through the Vulkan callback.
+        LOG_ERROR("Unable to print a Vulkan validation message");
+    }
+}
+
+void
+MsgPrinter::clearMessageLevels()
+{
+    m_lvl_matcher.clearAllRules();
+}
+
+void
+MsgPrinter::resetMessageLevels()
+{
+    m_lvl_matcher.resetToDefaults();
 }
 
 std::string

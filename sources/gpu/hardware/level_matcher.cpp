@@ -2,16 +2,15 @@
 
 #include <vulkan/vulkan.hpp>
 
-#include <format>
 #include <mutex>
 #include <shared_mutex>
-#include <utility>
 
 namespace gpu::hard
 {
 
 LevelMatcher::LevelMatcher()
 {
+    std::unique_lock<RWLockBase> const lock(m_mutex);
     addDefaultMessageLevels();
 }
 
@@ -21,20 +20,40 @@ LevelMatcher::addDefaultMessageLevels()
     // Both core checks and GPU-AV are enabled on purpose: the project prefers
     // the strictest validation configuration. The layer only warns about the
     // resulting slowdown.
-    // setMessageLevel("VALIDATION-SETTINGS", core::LogLevel::INFO);
+    m_levels.insert_or_assign("VALIDATION-SETTINGS", core::LogLevel::INFO);
 
     // VK_EXT_debug_utils is required by the debug callback itself.
-    // setMessageLevel("BestPractices-specialuse-extension",
-    // core::LogLevel::INFO);
+    m_levels.insert_or_assign("BestPractices-specialuse-extension",
+                              core::LogLevel::INFO);
 
     // GPU-AV forces the features it needs in vkCreateDevice(). These messages
     // describe the layer's own configuration, not an application problem.
-    // setMessageLevel("WARNING-GPU-Assisted-Validation", core::LogLevel::INFO);
+    m_levels.insert_or_assign("WARNING-GPU-Assisted-Validation",
+                              core::LogLevel::INFO);
 
-    setRule("BestPractices-vkBindBufferMemory-small-dedicated-allocation",
-            core::LogLevel::INFO);
-    setRule("BestPractices-vkBindImageMemory-small-dedicated-allocation",
-            core::LogLevel::INFO);
+    m_levels.insert_or_assign(
+        "BestPractices-vkBindBufferMemory-small-dedicated-allocation",
+        core::LogLevel::INFO);
+    m_levels.insert_or_assign(
+        "BestPractices-vkBindImageMemory-small-dedicated-allocation",
+        core::LogLevel::INFO);
+
+#ifdef TESTING
+    // Implicit third-party layers installed on the test machine (screen
+    // capture tools, overlays, ...) may be older than the requested Vulkan
+    // version. They are outside the project, so keep their version notices
+    // out of the test warning stream. Errors with this id name are not
+    // affected because only warnings are remapped.
+    m_levels.insert_or_assign("Loader Message", core::LogLevel::INFO);
+#endif
+}
+
+void
+LevelMatcher::resetToDefaults()
+{
+    std::unique_lock<RWLockBase> const lock(m_mutex);
+    m_levels.clear();
+    addDefaultMessageLevels();
 }
 
 void
@@ -75,6 +94,12 @@ LevelMatcher::getLevel(
     vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,
     const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData) const
 {
+    if (a_severity != vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning ||
+        pCallbackData == nullptr || pCallbackData->pMessageIdName == nullptr)
+    {
+        return severityToLogLevel(a_severity);
+    }
+
     std::shared_lock<RWLockBase> const lock(m_mutex);
     auto const it = m_levels.find(pCallbackData->pMessageIdName);
     if (m_levels.end() == it)
