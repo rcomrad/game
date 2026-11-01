@@ -3,7 +3,7 @@
 namespace kustest
 {
 
-InstanceFixture::InstanceFixture() : m_instance(m_message_levels)
+InstanceFixture::InstanceFixture()
 {
 }
 

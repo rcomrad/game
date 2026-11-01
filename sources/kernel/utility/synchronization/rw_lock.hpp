@@ -54,3 +54,5 @@ public:
         writing_.notify_all();
     }
 };
+
+using RWLockBase = RWLock<>;

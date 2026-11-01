@@ -20,21 +20,21 @@ namespace gpu::hard
 class Instance : public vk::Instance
 {
 public:
-    explicit Instance(
-        std::vector<DebugCallback::MessageLevelRule> a_message_levels = {});
+    explicit Instance();
     ~Instance();
     HOLY_TRINITY_ONLY_MOVE(Instance);
 
     std::vector<vk::PhysicalDevice> getPhysicalDevices() const;
 
-    DebugCallback& getDebugCallback();
+    // DebugCallback& getDebugCallback();
 
     VK_CONVERTER(vk::Instance);
 
 private:
     std::unique_ptr<DebugCallback> m_debug_callback;
 
-    vk::Instance create();
+    static vk::Instance create(
+        std::unique_ptr<DebugCallback> const& a_callback);
 
     static vk::ApplicationInfo getAppInfo();
     static std::vector<const char*> getLayers();

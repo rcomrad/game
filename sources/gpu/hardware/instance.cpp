@@ -4,13 +4,10 @@
 
 #include <utility>
 
-gpu::hard::Instance::Instance(
-    std::vector<DebugCallback::MessageLevelRule> a_message_levels)
-    : m_debug_callback(
-          std::make_unique<DebugCallback>(std::move(a_message_levels)))
+gpu::hard::Instance::Instance()
+    : m_debug_callback(std::make_unique<DebugCallback>())
 {
-    *static_cast<vk::Instance*>(this) = create();
-    m_debug_callback->subscribe(*this);
+    *static_cast<vk::Instance*>(this) = create(m_debug_callback);
 }
 
 gpu::hard::Instance::~Instance()
@@ -21,7 +18,7 @@ gpu::hard::Instance::~Instance()
 }
 
 vk::Instance
-gpu::hard::Instance::create()
+gpu::hard::Instance::create(std::unique_ptr<DebugCallback> const& a_callback)
 {
     SCOPED_TRACE_INIT("vulkan instance");
 
@@ -32,13 +29,7 @@ gpu::hard::Instance::create()
 
     vk::ValidationFeaturesEXT validation;
     validation.setEnabledValidationFeatures(features);
-
-    // Chain the messenger into the instance create info as well: messages
-    // emitted during vkCreateInstance() are then routed through the same
-    // callback (and the same message level rules) as later messages instead
-    // of being printed by the validation layer with its default formatting.
-    auto messenger_info = m_debug_callback->generateCreateInfo();
-    validation.setPNext(&messenger_info);
+    a_callback->subscribe(validation);
 
     vk::InstanceCreateInfo info;
     info.setPApplicationInfo(&app_info)
@@ -46,7 +37,10 @@ gpu::hard::Instance::create()
         .setPEnabledExtensionNames(extensions)
         .setPNext(&validation);
 
-    return vk::createInstance(info);
+    auto result = vk::createInstance(info);
+    a_callback->subscribe(result);
+
+    return result;
 }
 
 std::vector<vk::PhysicalDevice>
@@ -55,11 +49,11 @@ gpu::hard::Instance::getPhysicalDevices() const
     return this->enumeratePhysicalDevices();
 }
 
-gpu::hard::DebugCallback&
-gpu::hard::Instance::getDebugCallback()
-{
-    return *m_debug_callback;
-}
+// gpu::hard::DebugCallback&
+// gpu::hard::Instance::getDebugCallback()
+// {
+//     return *m_debug_callback;
+// }
 
 vk::ApplicationInfo
 gpu::hard::Instance::getAppInfo()
