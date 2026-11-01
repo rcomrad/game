@@ -3,8 +3,6 @@
 #include "kernel/tester/fixture.hpp"
 #include <vulkan/vulkan.hpp>
 
-#include <vector>
-
 #include "gpu/hardware/instance.hpp"
 
 namespace kustest

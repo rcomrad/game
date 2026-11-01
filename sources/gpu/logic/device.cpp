@@ -31,10 +31,6 @@ gpu::logic::Device::create(hard::Device& a_device,
 
     a_priority = 1.0;
 
-    // VK_KHR_shader_draw_parameters was promoted to Vulkan 1.1 and is
-    // already available through the 1.4 API version requested by the
-    // instance. Enabling it explicitly triggers a deprecated-extension
-    // validation warning.
     const std::vector<const char*> extensions = {
         VK_KHR_SWAPCHAIN_EXTENSION_NAME};
 

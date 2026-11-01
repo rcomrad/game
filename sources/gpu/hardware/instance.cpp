@@ -49,12 +49,6 @@ gpu::hard::Instance::getPhysicalDevices() const
     return this->enumeratePhysicalDevices();
 }
 
-// gpu::hard::DebugCallback&
-// gpu::hard::Instance::getDebugCallback()
-// {
-//     return *m_debug_callback;
-// }
-
 vk::ApplicationInfo
 gpu::hard::Instance::getAppInfo()
 {

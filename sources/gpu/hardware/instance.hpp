@@ -26,8 +26,6 @@ public:
 
     std::vector<vk::PhysicalDevice> getPhysicalDevices() const;
 
-    // DebugCallback& getDebugCallback();
-
     VK_CONVERTER(vk::Instance);
 
 private:
