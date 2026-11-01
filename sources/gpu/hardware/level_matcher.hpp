@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kernel/framework/command/include_me.hpp"
 #include "kernel/framework/logger/basic/include_me.hpp"
 #include "kernel/utility/synchronization/rw_lock.hpp"
 #include <vulkan/vulkan.hpp>
@@ -10,15 +11,10 @@
 namespace gpu::hard
 {
 
-class LevelMatcher
+class LevelMatcher : public core::CommandCaller
 {
 public:
     LevelMatcher();
-
-    void setRule(std::string const& a_name, core::LogLevel a_level);
-    void removeRule(std::string const& a_name);
-    void clearAllRules();
-    void resetToDefaults();
 
     core::LogLevel getLevel(
         vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,
@@ -28,11 +24,16 @@ private:
     mutable RWLockBase m_mutex;
     std::unordered_map<std::string, core::LogLevel> m_levels;
 
-    // The caller must hold m_mutex.
+    void setRule(std::string const& a_name, core::LogLevel a_level);
+    void removeRule(std::string const& a_name);
+    void clearAllRules();
     void addDefaultMessageLevels();
 
     static core::LogLevel severityToLogLevel(
         vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity);
+
+    COMMAND_HANDLER(clearMsgLevelsCommand, 0);
+    COMMAND_HANDLER(defaultMsgLevelsCommand, 1);
 };
 
 } // namespace gpu::hard

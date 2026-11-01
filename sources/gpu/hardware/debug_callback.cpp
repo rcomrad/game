@@ -1,7 +1,6 @@
 #include "debug_callback.hpp"
 
 #include "kernel/framework/core/kernel.hpp"
-
 #include <vulkan/vulkan.hpp>
 
 namespace gpu::hard
@@ -10,16 +9,6 @@ namespace gpu::hard
 DebugCallback::DebugCallback()
 {
     m_messenger_create_info = generateCreateInfo();
-
-    if (core::Kernel::isCreated())
-    {
-        registrateBaseCommand(
-            "vulkan msglvl clear",
-            "Clear every Vulkan message-level rule.");
-        registrateBaseCommand(
-            "vulkan msglvl default",
-            "Restore the default Vulkan message-level rules.");
-    }
 }
 
 void
@@ -86,32 +75,12 @@ DebugCallback::debugCallback(
     {
         callback->m_msg_printer.print(a_severity, a_type, pCallbackData);
     }
+    else
+    {
+        THROW("No debug callback!");
+    }
 
     return VK_FALSE; // The calling function should not be aborted
-}
-
-void
-DebugCallback::clearMsgLevelsCommand(core::Command& a_command)
-{
-    if (!a_command.noArgs().noVars())
-    {
-        return;
-    }
-
-    m_msg_printer.clearMessageLevels();
-    LOG_CMD("All Vulkan message-level rules cleared");
-}
-
-void
-DebugCallback::defaultMsgLevelsCommand(core::Command& a_command)
-{
-    if (!a_command.noArgs().noVars())
-    {
-        return;
-    }
-
-    m_msg_printer.resetMessageLevels();
-    LOG_CMD("Default Vulkan message-level rules restored");
 }
 
 } // namespace gpu::hard

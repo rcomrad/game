@@ -26,6 +26,8 @@ struct CommandData
     CommandData(std::string&& a_comm_str) noexcept;
     std::string toString() const noexcept;
 
+    void addArgToCommand();
+
     bool hasArg(std::string_view a_str);
 
 private:

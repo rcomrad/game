@@ -2,12 +2,12 @@
 
 //--------------------------------------------------------------------------------
 
-#include <memory>
-#include <utility>
-
 #include "kernel/framework/core/kernel.hpp"
 #include "kernel/framework/logger/include_me.hpp"
 #include "kernel/utility/string/slicer.hpp"
+
+#include <memory>
+#include <utility>
 
 #include "state_storage.hpp"
 
@@ -17,7 +17,15 @@ core::CommandHandler::CommandInfo::CommandInfo(int a_caller_num,
                                                CommandCaller* a_obj,
                                                const char* a_desc,
                                                const char* a_args)
-    : caller_num(a_caller_num), obj(a_obj), desc(a_desc), args(a_args)
+    : caller_num(a_caller_num),
+      obj(a_obj),
+      desc(a_desc),
+      args(a_args),
+      partial_command(false)
+{
+}
+
+core::CommandHandler::CommandInfo::CommandInfo(bool) : partial_command(true)
 {
 }
 
@@ -86,8 +94,16 @@ core::CommandHandler::registrateCommand(int a_caller_num,
                                         const char* a_description,
                                         const char* a_args)
 {
-    m_command_info.try_emplace(a_name, a_caller_num, a_obj, a_description,
-                               a_args);
+    auto const& name =
+        m_command_info
+            .try_emplace(a_name, a_caller_num, a_obj, a_description, a_args)
+            .first->first;
+
+    auto cmd_parts = utils::Slicer::copy(name, "; \n\t");
+    if (cmd_parts.size() > 1) // TODO: while for commands from many words
+    {
+        m_command_info.emplace(cmd_parts[0], CommandInfo(true));
+    }
 }
 
 bool
@@ -126,23 +142,6 @@ core::CommandHandler::processCommand(Command& a_command) const
 
     auto it = m_command_info.find(a_command.value);
 
-    // Commands may contain spaces (for example "vulkan msglvl clear"). The
-    // first word is parsed as Command::value, so retry with the full command
-    // line when no single-word command matches. This path is intentionally
-    // limited to commands without arguments/variables.
-    if (it == m_command_info.end())
-    {
-        auto full_name = a_command.toString();
-        auto full_it   = m_command_info.find(full_name);
-        if (full_it != m_command_info.end())
-        {
-            a_command.value = std::move(full_name);
-            a_command.arguments.clear();
-            a_command.variables.clear();
-            it = full_it;
-        }
-    }
-
     if (it != m_command_info.end())
     {
         LOG_INFO("Apply command '%s'", a_command.value);
@@ -153,6 +152,12 @@ core::CommandHandler::processCommand(Command& a_command) const
             LOG_ERROR("Unable to apply command '%s': there is no object "
                       "associated with the command",
                       a_command.value);
+        }
+        else if (com_info.partial_command)
+        {
+            a_command.addArgToCommand();
+            processCommand(a_command);
+            return;
         }
         else
         {

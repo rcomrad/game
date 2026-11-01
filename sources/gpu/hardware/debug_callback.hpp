@@ -1,6 +1,5 @@
 #pragma once
 
-#include "kernel/framework/command/include_me.hpp"
 #include <vulkan/vulkan.hpp>
 
 #include "msg_printer.hpp"
@@ -8,7 +7,7 @@
 namespace gpu::hard
 {
 
-class DebugCallback : public core::CommandCaller
+class DebugCallback
 {
 public:
     DebugCallback();
@@ -35,9 +34,6 @@ private:
                   void* pUserData);
 
     vk::DebugUtilsMessengerCreateInfoEXT generateCreateInfo() noexcept;
-
-    COMMAND_HANDLER(clearMsgLevelsCommand, 0);
-    COMMAND_HANDLER(defaultMsgLevelsCommand, 1);
 };
 
 } // namespace gpu::hard

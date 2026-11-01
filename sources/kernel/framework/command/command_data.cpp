@@ -1,9 +1,9 @@
 #include "command_data.hpp"
 
-#include <algorithm>
-
 #include "kernel/utility/string/slicer.hpp"
 #include "kernel/utility/unique.hpp"
+
+#include <algorithm>
 
 core::CommandData::CommandData(std::string&& a_comm_str) noexcept
 {
@@ -49,6 +49,14 @@ core::CommandData::toString() const noexcept
     }
 
     return result;
+}
+
+void
+core::CommandData::addArgToCommand()
+{
+    value.push_back(' ');
+    value += arguments.at(0);
+    arguments.erase(arguments.begin());
 }
 
 void

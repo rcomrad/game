@@ -9,46 +9,20 @@ namespace gpu::hard
 
 void
 MsgPrinter::print(
-    VkDebugUtilsMessageSeverityFlagBitsEXT a_severity,
-    VkDebugUtilsMessageTypeFlagsEXT a_type,
-    const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData) const noexcept
+    VkDebugUtilsMessageSeverityFlagBitsEXT const a_severity,
+    VkDebugUtilsMessageTypeFlagsEXT const a_type,
+    VkDebugUtilsMessengerCallbackDataEXT const* pCallbackData) const
 {
-    if (pCallbackData == nullptr || pCallbackData->pMessage == nullptr)
-    {
-        return;
-    }
-
-    try
-    {
-        auto const severity =
-            static_cast<vk::DebugUtilsMessageSeverityFlagBitsEXT>(a_severity);
-        auto const type =
-            static_cast<vk::DebugUtilsMessageTypeFlagBitsEXT>(a_type);
-        auto const msg = std::format("Vulkan {} log: {}", getMsgType(type),
-                                     pCallbackData->pMessage);
-        writeLog(m_lvl_matcher.getLevel(severity, pCallbackData), msg);
-    }
-    catch (...)
-    {
-        // A logging failure must never unwind through the Vulkan callback.
-        LOG_ERROR("Unable to print a Vulkan validation message");
-    }
-}
-
-void
-MsgPrinter::clearMessageLevels()
-{
-    m_lvl_matcher.clearAllRules();
-}
-
-void
-MsgPrinter::resetMessageLevels()
-{
-    m_lvl_matcher.resetToDefaults();
+    auto const severity =
+        static_cast<vk::DebugUtilsMessageSeverityFlagBitsEXT>(a_severity);
+    auto const type = static_cast<vk::DebugUtilsMessageTypeFlagBitsEXT>(a_type);
+    auto const msg  = std::format("Vulkan {} log: {}", getMsgType(type),
+                                  pCallbackData->pMessage);
+    writeLog(m_lvl_matcher.getLevel(severity, pCallbackData), msg);
 }
 
 std::string
-MsgPrinter::getMsgType(vk::DebugUtilsMessageTypeFlagBitsEXT a_type)
+MsgPrinter::getMsgType(vk::DebugUtilsMessageTypeFlagBitsEXT const a_type)
 {
     using std::string_literals::operator""s;
     switch (a_type)
@@ -68,7 +42,7 @@ MsgPrinter::getMsgType(vk::DebugUtilsMessageTypeFlagBitsEXT a_type)
 }
 
 void
-MsgPrinter::writeLog(core::LogLevel a_level, const std::string& a_message)
+MsgPrinter::writeLog(core::LogLevel const a_level, std::string const& a_message)
 {
     switch (a_level)
     {

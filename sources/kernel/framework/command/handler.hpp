@@ -2,13 +2,13 @@
 
 //--------------------------------------------------------------------------------
 
+#include "kernel/framework/logger/include_me.hpp"
+
 #include <array>
 #include <map>
 #include <string>
 #include <unordered_set>
 #include <vector>
-
-#include "kernel/framework/logger/include_me.hpp"
 
 #include "command.hpp"
 #include "command_caller.hpp"
@@ -50,10 +50,13 @@ private:
                     const char* a_desc,
                     const char* a_args);
 
+        CommandInfo(bool);
+
         int caller_num;
         CommandCaller* obj;
         const char* desc;
         const char* args;
+        bool partial_command;
 
         void print() const final;
     };
