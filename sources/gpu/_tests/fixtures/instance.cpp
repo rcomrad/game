@@ -5,6 +5,7 @@ namespace kustest
 
 InstanceFixture::InstanceFixture()
 {
+    execCommand("vulkan msglvl default");
 }
 
 gpu::hard::Instance&

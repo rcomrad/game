@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kernel/tester/fixture.hpp"
+#include "kernel/tester/commands_fixture.hpp"
 #include <vulkan/vulkan.hpp>
 
 #include "gpu/hardware/instance.hpp"
@@ -8,7 +8,7 @@
 namespace kustest
 {
 
-class InstanceFixture : public Fixture
+class InstanceFixture : public CommandsFixture
 {
 protected:
     InstanceFixture();

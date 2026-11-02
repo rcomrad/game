@@ -32,8 +32,7 @@ private:
     static core::LogLevel severityToLogLevel(
         vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity);
 
-    COMMAND_HANDLER(clearMsgLevelsCommand, 0);
-    COMMAND_HANDLER(defaultMsgLevelsCommand, 1);
+    COMMAND_HANDLER(msgLevelsCommand, 0);
 };
 
 } // namespace gpu::hard

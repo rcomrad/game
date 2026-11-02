@@ -5,21 +5,18 @@
 #include <mutex>
 #include <shared_mutex>
 
-namespace gpu::hard
+gpu::hard::LevelMatcher::LevelMatcher()
 {
+    // addDefaultMessageLevels();
 
-LevelMatcher::LevelMatcher()
-{
-    addDefaultMessageLevels();
-
-    registrateBaseCommand("vulkan msglvl clear",
+    registrateBaseCommand("vulkan msglvl",
                           "Clear every Vulkan message-level rule.");
-    registrateBaseCommand("vulkan msglvl default",
-                          "Restore the default Vulkan message-level rules.");
+    // registrateBaseCommand("vulkan msglvl default",
+    //                       "Restore the default Vulkan message-level rules.");
 }
 
 void
-LevelMatcher::addDefaultMessageLevels()
+gpu::hard::LevelMatcher::addDefaultMessageLevels()
 {
     // // Both core checks and GPU-AV are enabled on purpose: the project
     // prefers
@@ -44,7 +41,8 @@ LevelMatcher::addDefaultMessageLevels()
 }
 
 void
-LevelMatcher::setRule(std::string const& a_name, core::LogLevel a_level)
+gpu::hard::LevelMatcher::setRule(std::string const& a_name,
+                                 core::LogLevel a_level)
 {
     if (a_name.empty())
     {
@@ -56,7 +54,7 @@ LevelMatcher::setRule(std::string const& a_name, core::LogLevel a_level)
 }
 
 void
-LevelMatcher::removeRule(std::string const& a_name)
+gpu::hard::LevelMatcher::removeRule(std::string const& a_name)
 {
     std::unique_lock<RWLockBase> const lock(m_mutex);
 
@@ -70,14 +68,14 @@ LevelMatcher::removeRule(std::string const& a_name)
 }
 
 void
-LevelMatcher::clearAllRules()
+gpu::hard::LevelMatcher::clearAllRules()
 {
     std::unique_lock<RWLockBase> const lock(m_mutex);
     m_levels.clear();
 }
 
 core::LogLevel
-LevelMatcher::getLevel(
+gpu::hard::LevelMatcher::getLevel(
     vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,
     const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData) const
 {
@@ -91,7 +89,7 @@ LevelMatcher::getLevel(
 }
 
 core::LogLevel
-LevelMatcher::severityToLogLevel(
+gpu::hard::LevelMatcher::severityToLogLevel(
     vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity)
 {
     switch (a_severity)
@@ -110,20 +108,25 @@ LevelMatcher::severityToLogLevel(
 }
 
 void
-LevelMatcher::clearMsgLevelsCommand(core::Command& a_command)
+gpu::hard::LevelMatcher::msgLevelsCommand(core::Command& a_command)
 {
-    a_command.noVars().noArgs(); // TODO: Add throw inside command checks
-    clearAllRules();
-    LOG_CMD("All Vulkan message-level rules cleared");
+    a_command.argCount(1).noVars(); // TODO: Add throw inside command checks
+    auto& comm = a_command.arguments[0];
+    if (comm == "clear")
+    {
+        clearAllRules();
+        LOG_CMD("All Vulkan message-level rules cleared");
+    }
+    else if (comm == "default")
+    {
+        clearAllRules();
+        addDefaultMessageLevels();
+        LOG_CMD("Default Vulkan message-level rules restored");
+    }
 }
 
-void
-LevelMatcher::defaultMsgLevelsCommand(core::Command& a_command)
-{
-    a_command.noVars().noArgs();
-    clearAllRules();
-    addDefaultMessageLevels();
-    LOG_CMD("Default Vulkan message-level rules restored");
-}
+/*
 
-} // namespace gpu::hard
+TODO: if there are no LOG_CMD in command handler we have unknown exception
+
+*/

@@ -10,7 +10,7 @@ core::Base::Base()
     VariableStorage::init();
     CommandHandler::init();
 
-    core::Logger::redirectDefault("main");
+    // core::Logger::redirectDefault("main");
 
     m_is_running_var_num = addBoolVariable("is_running", true);
 
