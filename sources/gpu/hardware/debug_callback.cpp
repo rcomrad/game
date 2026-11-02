@@ -6,7 +6,8 @@
 namespace gpu::hard
 {
 
-DebugCallback::DebugCallback()
+DebugCallback::DebugCallback(LevelMatcher::RuleSet const& a_rules)
+    : m_msg_printer(a_rules)
 {
     m_messenger_create_info = generateCreateInfo();
 }

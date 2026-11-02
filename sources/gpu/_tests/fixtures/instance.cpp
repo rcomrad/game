@@ -1,11 +1,13 @@
 #include "instance.hpp"
 
+#include "gpu/hardware/level_matcher.hpp"
+
 namespace kustest
 {
 
 InstanceFixture::InstanceFixture()
+    : m_instance(gpu::hard::LevelMatcher::testRules())
 {
-    execCommand("vulkan msglvl default");
 }
 
 gpu::hard::Instance&

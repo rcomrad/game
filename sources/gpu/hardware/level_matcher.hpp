@@ -7,6 +7,7 @@
 
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace gpu::hard
 {
@@ -14,20 +15,37 @@ namespace gpu::hard
 class LevelMatcher : public core::CommandCaller
 {
 public:
-    LevelMatcher();
+    struct Rule
+    {
+        std::string name;
+        core::LogLevel level;
+    };
+    using RuleSet = std::vector<Rule>;
+
+    explicit LevelMatcher(RuleSet const& a_rules = {});
 
     core::LogLevel getLevel(
         vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,
         const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData) const;
 
+    // Rules restored by "vulkan msglvl default".
+    static RuleSet defaultRules();
+
+    // Test-environment rules: defaultRules plus suppression of messages
+    // produced by the local validation-layer configuration and by implicit
+    // third-party layers. Only warnings are remapped, so loader errors stay
+    // visible.
+    static RuleSet testRules();
+
 private:
     mutable RWLockBase m_mutex;
     std::unordered_map<std::string, core::LogLevel> m_levels;
 
-    void setRule(std::string const& a_name, core::LogLevel a_level);
-    void removeRule(std::string const& a_name);
+    static std::unordered_map<std::string, core::LogLevel> buildRuleMap(
+        RuleSet const& a_rules);
+    void addRules(RuleSet const& a_rules);
+    void replaceRules(RuleSet const& a_rules);
     void clearAllRules();
-    void addDefaultMessageLevels();
 
     static core::LogLevel severityToLogLevel(
         vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity);

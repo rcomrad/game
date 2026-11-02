@@ -10,7 +10,7 @@ namespace gpu::hard
 class DebugCallback
 {
 public:
-    DebugCallback();
+    explicit DebugCallback(LevelMatcher::RuleSet const& a_rules = {});
 
     void subscribe(vk::Instance a_instance);
     void subscribe(vk::ValidationFeaturesEXT& a_validation);

@@ -13,6 +13,8 @@ namespace gpu::hard
 class MsgPrinter
 {
 public:
+    explicit MsgPrinter(LevelMatcher::RuleSet const& a_rules = {});
+
     void print(VkDebugUtilsMessageSeverityFlagBitsEXT const a_severity,
                VkDebugUtilsMessageTypeFlagsEXT const a_type,
                VkDebugUtilsMessengerCallbackDataEXT const* pCallbackData) const;

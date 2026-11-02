@@ -4,8 +4,8 @@
 
 #include <utility>
 
-gpu::hard::Instance::Instance()
-    : m_debug_callback(std::make_unique<DebugCallback>())
+gpu::hard::Instance::Instance(LevelMatcher::RuleSet const& a_rules)
+    : m_debug_callback(std::make_unique<DebugCallback>(a_rules))
 {
     *static_cast<vk::Instance*>(this) = create(m_debug_callback);
 }

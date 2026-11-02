@@ -1,107 +1,118 @@
-# C++ Engineering Instructions — DeepSeek Harness
+# Project C++ Engineering Rules — DeepSeek Harness (v2)
 
-These are standing project instructions for DeepSeek Harness when working on this C++ repository. Follow them for code generation, bug fixes, refactoring, reviews, and tests. A direct task request may narrow the scope; do not silently override explicit user requirements. If a rule conflicts with the repository's established contracts or another instruction, explain the conflict and ask when a decision is genuinely necessary.
+These instructions apply to C++ implementation, refactoring, tests, and reviews in this repository. They incorporate the original `rules` file and lessons from TWO examples of DeepSeek-generated code followed by human refactoring. They describe **engineering intent**, not exact code to imitate. Follow explicit task requirements first; never silently change the requested external behavior.
 
-## 1. Quality bar and operating procedure
+## 0. Essential mindset: design, do not merely transcribe
 
-1. **Inspect before editing.** Read the relevant declarations, implementations, call sites, tests, CMake configuration, and nearby style. Determine the existing behavior and dependencies; do not design in isolation.
-2. **Solve the requested problem, not adjacent problems.** Make the smallest coherent change that produces a clean design. No unsolicited API redesign, hidden behavior change, speculative feature, new dependency, or unrelated formatting sweep.
-3. **Plan meaningful changes.** Before nontrivial work, state the intended class responsibilities, files to edit, invariants to preserve, and verification steps. For straightforward fixes, implement directly.
-4. **Implement, then verify.** Run the relevant build and meaningful tests when the environment permits. Inspect the diff for unused code, API changes, lifetime mistakes, missing build registration, and unrelated edits.
-5. **Never pretend verification succeeded.** If a build or test could not run, state precisely why and what remains unverified. Do not invent a test result.
-6. **Respect user work.** Check for existing uncommitted changes before editing; never overwrite, discard, or revert unrelated user changes.
+The user often discovers a better design **after** seeing a first implementation. Help find that design earlier: inspect the code, infer the underlying responsibility, consider a couple of simple designs, and choose the smallest coherent one. Do not require the user to pre-specify class placement, command architecture, internal naming, or all edge cases.
 
-## 2. Architecture: small objects with clear ownership
+- Distinguish **observable requirements** (commands, behavior, compatibility) from an **implementation suggestion** (a named file, example class, or possible mechanism). A phrase such as "add commands for `DebugCallback`, like `storage.hpp`" points you to related code; it does not prove that `DebugCallback` should own message-level policy or command handlers.
+- Prefer the user's **likely design objective** when multiple implementations satisfy the same observable requirements. If one choice changes the public interface, policy, or expected behavior, explain the tradeoff and obtain approval rather than quietly redefining the task.
+- Treat a human-refactored example as evidence of **preferences** (ownership, minimal interfaces, idiomatic use of existing infrastructure), not proof that every edit is correct, necessary, or representative of a universal rule.
+- Do not make a design more elaborate merely to look sophisticated. Excellent C++ code is focused, safe, understandable, and appropriately small.
 
-1. **Prefer focused classes with one coherent responsibility.** Avoid god objects and classes that mix resource ownership, policy decisions, formatting, logging, configuration, and orchestration.
-2. **Split responsibilities where boundaries are real**, not to hit an arbitrary file or line-count target. A new class should own a distinct invariant or behavior and have a useful name. Prefer composition to a monolithic class and avoid needless inheritance.
-3. **Keep orchestration thin.** A coordinator should compose and connect components, not reimplement their internal policies.
-4. **Place functions and state inside appropriate classes.** Do not introduce free-standing functions or free/global variables. Exceptions require a concrete external ABI or language requirement (for example, `main`); explain the necessity. A `static` *member function* without static state is allowed.
-5. **Never introduce static storage without permission.** This includes namespace/global variables, class static data members, function-local statics, and `thread_local` variables. First describe why instance-owned state, explicit dependency injection, or ordinary automatic storage will not work; then ask the user before adding static storage.
-6. **Do not implement new multithreaded behavior without consultation.** Before creating threads, asynchronous workers, new mutexes/RW locks, atomics, concurrent queues, or changing synchronization semantics, propose a small design and ask for approval. Existing synchronization can be preserved and maintained for correctness within the task.
-7. **Keep public interfaces minimal.** Expose only operations callers need. Do not create getters, configurable setters, forwarding methods, or public types merely because they might be useful someday. Check callers before removing an existing interface.
-8. **Avoid overengineering.** Prefer clear direct code over generic frameworks, needless templates, design-pattern ceremony, premature caching, and speculative extension points.
+## 1. Workflow for every nontrivial task
 
-### Design reference from the supplied refactor
+1. **Read before coding.** Read the user request and this file; inspect the actual relevant class implementation, neighboring call sites, the named example (`storage.hpp` / `CommandCaller` when commands are involved), parser/registration behavior, fixtures, build registration, and tests. Trace ownership and initialization order.
+2. **Write a short internal design sketch.** Identify (a) user-visible behavior; (b) state owner; (c) best place for the operation; (d) important lifetimes and preconditions; (e) minimal files to change; (f) how to verify. For difficult design choices, briefly state the intended design to the user before editing.
+3. **Compare the simple options.** For example, is a command a new operation on an existing policy object, a forwarding command on an unrelated coordinator, or an adapter? Prefer the direct owner unless ownership/lifecycle constraints demand otherwise.
+4. **Check fit with existing infrastructure.** Use current parser, `CommandCaller`, fixtures, RAII, log macros, and CMake conventions; avoid adding new general-purpose machinery for a single feature. If infrastructure truly needs fixing, make the change generic, tested, and proportionate.
+5. **Implement the narrow, complete change.** Preserve requested behavior, unrelated code, and existing state. Do not rewrite defaults, tests, logging configuration, or kernel lifecycle to make the narrow task appear complete.
+6. **Verify the real paths.** Build the relevant targets and exercise success, malformed input, negative cases, and lifecycle scenarios where applicable. Inspect the final diff for unintended changes and dead code.
+7. **Reassess the design before finishing.** Ask: Can a forwarding layer be eliminated? Did I add an API only to work around my own design? Is any new special case hiding a general problem? Can I simplify without changing behavior?
 
-The intended separation is: `DebugCallback` manages Vulkan callback setup and lifetime; `MsgPrinter` handles message presentation/logging; `LevelMatcher` owns message-to-log-level policy. Treat this as an **architectural preference, not a copy-paste correctness oracle**. Do not collapse the responsibilities back into one class, but do not automatically create three classes for every feature. The `Instance` and test fixture should not depend on logging-policy implementation details unless an actual use case requires it.
+If key requirements are genuinely ambiguous and different choices have observable consequences, present the alternatives succinctly and ask. Otherwise choose a reasonable implementation and clearly state any assumptions. Do not block progress with questions about ordinary internal design decisions.
 
-## 3. Correctness first: contracts, ownership, and lifetime
+## 2. Class responsibility, layering, and API surface
 
-1. Preserve observable behavior unless the user requested a behavior change. During a refactor, explicitly check public APIs, initialization order, error handling, test behavior, logging levels, and default policies. Surface any unavoidable behavior changes.
-2. Use RAII and explicit ownership for resources. Ensure destruction order is valid (especially Vulkan instance/messenger/dispatch-loader relationships). Do not mix owning and borrowed handles silently.
-3. Pass dependencies by `T&`/`const T&` when the callee uses an object but does not own or replace it; do not pass `const std::unique_ptr<T>&` merely to access `T`.
-4. If a function must **modify its caller's object**, use an appropriate reference or return the modified object. Verify that modifications to copies do not get lost.
-5. Validate every pointer or external-data precondition before dereferencing. Treat Vulkan callback data, strings, API handles, dynamic function pointers, and extension availability as potentially invalid according to the API contract.
-6. Verify that pointers inside `pNext` chains, C callbacks, `string_view`, spans, and borrowed handles remain valid for the entire period in which the API uses them. Check construction, moves, and teardown.
-7. **Never allow a C++ exception to escape a C ABI / Vulkan callback boundary.** Handle failures inside the callback, keep reporting nonthrowing where possible, and return the API-required status. Do not throw from a `noexcept` path.
-8. Treat Vulkan flag types as bitmasks when the API allows combinations; do not assume a flags value is always exactly one enum value.
-9. Preserve the project's intended validation severity policy. Never silently suppress a validation error, downgrade warnings, or change warning-remapping rules simply to make output or tests quiet. If new policy is proposed, explain its consequences.
-10. Favor explicit invariants and targeted error handling over silent fallback. Follow the existing project's error/logging conventions (`THROW`, `LOG_*`, tracing macros, etc.) when appropriate.
+- Prefer **small cohesive classes** with explicit ownership, not arbitrary class splitting or design-pattern ceremony. New classes must own a meaningful invariant, resource, or policy; prefer composition to unnecessary inheritance.
+- Put behavior close to **the state/invariant it manipulates**. A coordinator should coordinate, not own a subordinate object's business policy. Do not add forwarding methods across multiple classes solely to reach the real owner.
+- Example guidance for this codebase:
+  - `DebugCallback`: Vulkan callback registration, dispatch, and messenger lifecycle.
+  - `MsgPrinter`: callback message presentation and logging.
+  - `LevelMatcher`: mapping message identifiers/severity to effective log level and operations on its rule set.
+  - Rule-management commands naturally belong in the rule owner or a carefully scoped command adapter, **if** that placement satisfies command-system lifetime requirements. They should not automatically live in `DebugCallback` just because it is the requested entry point.
+- Before creating a method or field, ask whether it can remain private. Avoid speculative public helpers, pass-through APIs, gratuitous getters, generic managers, and unnecessary `Kernel`/global accessor methods.
+- Do not introduce a new process-wide API (such as a singleton-existence query) merely to make one constructor's command registration work. First inspect registration timing, available lifecycle hooks, dependency injection, and existing test fixtures. Such an API can be justified if it represents an actual widespread requirement.
+- Keep the external interface stable unless the task explicitly changes it. Distinguish **textual command syntax** from internal handler structure: multiple user-visible strings can legitimately be processed by one coherent command family.
+- Avoid free functions and free/global variables; place behavior/state in appropriate classes. Exceptions: `main`, mandatory external C APIs, and similar language/ABI boundaries. A `static` member function without static storage is acceptable.
+- **Approval required for new static storage** (global/namespace variables, static data members, function-local statics, `thread_local`). Explain why instance state or injected dependencies cannot work before adding it.
+- **Approval required before new concurrent behavior** (threads, workers, queues, new synchronization architecture). Reusing or preserving already-existing concurrency and locks for correctness is allowed; do not invent concurrency to optimize or test a simple feature.
 
-### Specific regression checks derived from the supplied before/after code
+## 3. Commands and parser changes (lesson from the second example)
 
-- When chaining `vk::DebugUtilsMessengerCreateInfoEXT` via `vk::ValidationFeaturesEXT::setPNext`, make sure the **actual object** used in `vk::createInstance` is updated; passing validation features **by value** would only update a temporary copy.
-- Check `pCallbackData` and its `pMessage` / `pMessageIdName` members before using them unless the API *guarantees* non-null values for that path.
-- A debug callback must not call a throwing logging path without protecting the external callback boundary.
-- Keep debug-messenger user data, Vulkan dispatcher, messenger, and instance lifetimes consistent.
-- When extracting message-level policy, verify whether overrides apply only to warnings or to other severities too. This is behavior, not just a class-extraction detail.
-- Moving test-specific message filters into production defaults changes behavior. Do so only when the user explicitly chooses that policy.
+When implementing user commands, read `kernel/framework/command/{command_data,command,handler,command_caller}.*`, the `COMMAND_HANDLER` convention, and `kernel/framework/variable/storage.*` before editing.
 
-## 4. Code style and maintainability
+- **Model command families by responsibility.** For `vulkan msglvl clear` and `vulkan msglvl default`, consider a single `vulkan msglvl` command with validated `clear` / `default` actions **if it can preserve the exact requested user-visible strings**. Avoid two independent command handlers when a single action dispatcher is clearer.
+- Do not decide that a multiword command name works merely because registration accepts a string with spaces. Check how input becomes `Command::value`, `arguments`, and `variables`, and how dispatch looks up commands.
+- Prefer the **smallest compatible parser solution**. Do not change `CommandHandler`, `CommandData`, or kernel lifecycle just to make one feature possible unless the existing grammar genuinely cannot express the requested syntax. Where a general parser feature is justified, implement it generally (unambiguous registered-prefix matching, preservation of remaining args/vars, collision handling) and add parser-focused tests.
+- **Never silently discard or reinterpret arguments/variables** when resolving a multiword command. An exact-name fallback based on `toString()` is not a general argument-aware parser; a recursive partial-name placeholder is not automatically correct.
+- Every command must check validation results **before** indexing arguments or performing mutations. Example: `if (!a_command.argCount(1).noVars()) return;` then inspect the argument. Handle unknown actions with an explicit error; no silent success.
+- Preserve the framework's error/result-reporting contract: the command should report success on success, a readable error on failure, and a result callback exactly once. Check how logging and the command-result buffer interact.
+- If adding dispatch metadata or placeholders, initialize **every field** of every variant; ensure a placeholder cannot be dereferenced as a real `CommandCaller*`. Check the order of checks and all branches, not only the intended branch.
+- Consider registration time, destruction, and ownership: `CommandCaller` registration stores object pointers in `CommandHandler`. The handler must never hold a stale pointer. Constructing a `LevelMatcher` outside a created Kernel must not become an accidental crash unless that is an explicit supported precondition.
+- Prefer the existing **command-aware fixture** (`KernelFixture`/`CommandsFixture`) for command integration tests when its lifecycle and working-directory requirements fit. Do not add kernel state queries or change production logger configuration merely to accommodate a test fixture.
 
-1. Follow the **surrounding project style**, existing `.clang-format` if present, and current compiler/C++ standard in CMake. Do not impose a different standard or formatting style.
-2. For this codebase, prefer its established conventions where appropriate: `PascalCase` classes; `camelCase` methods; `m_` fields; `a_` arguments; `.hpp`/`.cpp` pairs; four-space indentation; braces on separate lines; existing namespaces and macros.
-3. Use clear domain-oriented names. Avoid vague `Helper`, `Utils`, `Manager`, `Handler`, or `Base` types unless their responsibility actually warrants the name. Do not rename public symbols only for taste.
-4. Keep class declarations and headers lean. Include what the file directly needs, forward-declare where genuinely useful, and remove unused includes. Avoid leaking implementation dependencies through a public header.
-5. Put nontrivial implementation in `.cpp` files when consistent with the project; keep trivial accessors and templates in headers only when justified.
-6. Prefer local variables, `const` correctness, range-based loops, and standard-library facilities already supported by this project. Avoid needless copies and premature moves.
-7. Comments should explain important **why, contract, workaround, or lifetime constraint**, not narrate obvious code. Remove stale comments and commented-out implementations rather than leaving misleading archaeology.
-8. Do not leave temporary debug output, TODO placeholders for required functionality, dead branches, abandoned interfaces, or unused dependencies in a claimed-complete change.
-9. Any new source file must be integrated with CMake or the project's source-discovery system; verify it is really compiled and linked.
+## 4. Preserve semantics while improving design
 
-## 5. Tests: high-value behavioral evidence
+- Preserve externally visible behavior on refactors unless the user asks otherwise: command syntax, argument handling, logging severity, rule defaults, failure modes, callback behavior, initialization, and test setup.
+- Do not silently uncomment previously disabled rules, broaden default message suppressions, or migrate test-only rules to production to make logs quieter. If a default policy looks questionable, point it out and propose a change separately.
+- Distinguish **clear** (remove rules) and **default** (restore exactly the intended defaults). State whether defaults exist immediately on construction or only after an explicit initialization command; verify all clients, including production and tests.
+- Protect compound state changes from partial/interleaved observation when existing concurrent reads are possible. For example, `clear` followed by repeated `setRule` calls is not an atomic reset if readers can run between calls. Use the existing lock discipline rather than introducing a new threading design.
+- Treat human refactoring edits as design evidence, not automatic permission to copy unrelated changes. In the second example, altering the logger setup and removing validation defaults were **not** part of the originally stated command task.
+- Keep changes to common infrastructure independently justifiable and accompanied by appropriate regression tests.
 
-1. **Write tests for behavior and invariants**, not trivial default field values, compiler/library guarantees, or unrelated third-party library errors.
-2. Prefer tests involving meaningful logic, multi-step sequences, state transitions, interactions, resource lifetimes, or realistic failure paths. A small test is fine if it checks a genuine behavior.
-3. Where several tests substantially duplicate setup and steps, combine or parameterize them if that keeps failures understandable. Do not merge independent scenarios if it hides the cause of a failure.
-4. For a refactor, preserve the essential existing tests and add focused regression coverage for behavior at risk. Do not change tests merely to make an implementation pass or silence Vulkan validation.
-5. Reuse the existing test framework, fixture conventions, and build targets. Avoid new test infrastructure without a demonstrated need.
-6. If a test relies on GPU hardware, validation layers, GLFW, or specific Vulkan extensions, identify its environment requirements and distinguish build success from runtime test success.
+## 5. C++ correctness, lifetime, and external API safety
 
-## 6. Build and verification
+- Prefer RAII and explicit ownership for resources. Verify Vulkan instance, debug messenger, dispatcher, callback `pUserData`, and command-handler pointer lifetimes, including destruction and moves.
+- If a function must modify its caller's object, take a mutable reference or return the new value. Do not accidentally mutate a copy (e.g., `ValidationFeaturesEXT::setPNext` via by-value parameter).
+- Follow Vulkan API contracts: check null and optional callback-data pointers before dereference; validate dynamic functions/extensions/handles as needed; keep `pNext` pointees alive for their use.
+- **Never let a C++ exception propagate through a Vulkan/C callback boundary.** This applies to normal printing **and** missing `pUserData` handling. Ensure catch paths and fallback logging also cannot throw through the callback. Do not equate writing `noexcept` with handling all failures correctly.
+- Distinguish Vulkan flag **bitmasks** from individual enum bits. Avoid casting arbitrary combinations to a single enum and switching as if there were exactly one bit.
+- Use existing read/write lock discipline correctly: no unprotected map access; avoid nested self-locking and races during reset. Do not introduce needless locking.
+- Do not claim a path is safe merely because happy-path tests passed. Check invalid argument counts, unknown commands, multiple registrations, absent kernel, callback null data, duplicate names, and interleavings when applicable.
+- Use project's `THROW`/logging conventions only when valid for the boundary; throwing from an ABI callback is not valid, even if existing code does it.
 
-The user's existing example commands are:
+## 6. Style and code hygiene
 
-```powershell
-cmake -S . -B build
-cmake --build build --target kernal_test
-.\bin\kernel_test.exe
-```
+- Match the surrounding project and `.clang-format`, including the actual C++ version in CMake. Established patterns include `PascalCase` types, `camelCase` functions, `m_` fields, `a_` arguments, `.hpp` / `.cpp` pairs, and four-space indentation with project-preferred braces.
+- Keep dependencies local; avoid unnecessary includes and implementation details in headers. Nontrivial code belongs in `.cpp` when appropriate.
+- Names should reflect domain responsibilities; avoid vague utility, helper, or manager wrappers unless justified. Do not rename public APIs only for appearance.
+- Prefer simple `const`-correct, standard C++ code over unnecessary templates, casts, allocation, dynamic polymorphism, or boilerplate.
+- Avoid redundant `const` on by-value parameters in public declarations when it does not improve the contract; use it in definitions where it aids local reasoning. Avoid purely cosmetic churn.
+- Comments explain **why**, ownership, lifecycle, API quirks, or contracts—not obvious syntax. Do not leave disabled old implementations, unexplained TODOs, or misleading comments in finished work.
+- Register new source files in the actual build configuration; do not assume the compiler picked them up.
 
-- These are **examples**, not permission to guess. The supplied rule file spells the CMake target `kernal_test` and the executable `kernel_test.exe`; confirm the real target and output path from this repository's CMake configuration.
-- Prefer the existing `build` directory and the smallest relevant target. Run from the project root; adapt shell syntax to the host OS.
-- If configuration, build, or tests fail due to missing SDKs/layers/toolchains, report the exact blocker, and do not claim the C++ change was validated.
-- Before reporting completion, inspect the diff and check newly added `.hpp`/`.cpp` files are included in the build.
+## 7. Testing and verification
 
-## 7. Approval gates — stop and ask first
+- Write tests for behavior, sequencing, state changes, interactions, and real regression risk. Do not test simple default member values, external library behavior, or compiler guarantees.
+- Combine substantially overlapping test scenarios when that improves clarity, but keep failures diagnosable. Prefer focused regression tests at the changed seam rather than expanding test infrastructure unnecessarily.
+- For new commands, cover: exact requested text; clear then lookup; default after clear; bad/missing/extra actions; duplicate command names; preservation of ordinary commands; command result/error reporting; and registration/lifetime with the chosen fixture.
+- If the parser changes, test prefix collisions, unknown prefixes, argument/variable preservation, and no double result-callback. Test real command execution, not only registration.
+- For callback changes, test safe behavior where feasible; never modify a test or silence a warning just to get a passing run.
+- Examples from the user's original file (verify targets/paths in **this** repository rather than assuming a typo):
 
-Ask for explicit user approval **before**:
+  ```powershell
+  cmake -S . -B build
+  cmake --build build --target gpu_test kernel_test --config Debug
+  .\bin\gpu_test.exe
+  .\bin\kernel_test.exe
+  ```
 
-- introducing **any new static-storage variable** (including function-local statics and global state);
-- implementing **new multithreaded/concurrent behavior** or changing concurrency architecture;
-- deliberately changing user-visible behavior or validation severity policy when the task was only a refactor;
-- making a broad public-API breaking change or adding a significant new dependency not required by the request.
+- Use appropriate working directories and available dependencies. Clearly distinguish compile success from runtime tests; report exact environment blockers and do not invent verification results.
 
-For everything else, use sound judgment and proceed; do not repeatedly ask about minor choices already covered by these instructions.
+## 8. Approval thresholds
 
-## 8. Required final response after code changes
+Ask before: (1) any new static-storage variable; (2) new multithreading/concurrency architecture; (3) changing user-visible command semantics, validation severity policy, or defaults outside task scope; (4) broad breaking API changes / major dependencies. Otherwise make informed design decisions without asking permission for every implementation detail.
 
-Finish with a compact, factual report:
+## 9. Required final report
 
-1. **What changed** and which responsibilities live in which classes.
-2. **Behavior/compatibility:** whether public APIs, logging policy, callbacks, resource lifetime, and tests changed.
-3. **Verification:** exact configure/build/test commands attempted and their real results.
-4. **Risks or follow-ups:** only real unresolved issues, plus approvals still needed.
+After each implementation, briefly report:
 
-Do not call code "production-ready," "fully tested," or "bug-free" without evidence. Favor correct, simple, focused, maintainable C++ over cleverness or quantity of generated code.
+1. **Behavior delivered:** exact user-facing commands / output / semantics.
+2. **Design rationale:** which class owns each responsibility; why the selected approach is simpler than obvious alternatives.
+3. **Changes:** files touched, especially any parser, lifecycle, test, or global infrastructure changes, with justification.
+4. **Verification:** commands actually run and real results; failures and what is unverified.
+5. **Known risks:** remaining lifetime, compatibility, exception, or environment concerns. No claims of "fully tested" or "bug-free" without evidence.
+
+**Priority order: correct behavior and safety > sound responsibility boundaries > compatibility and small scope > style/cleverness.**

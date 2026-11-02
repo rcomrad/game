@@ -13,6 +13,7 @@
 #include "gpu/utils/vk_converter.hpp"
 
 #include "debug_callback.hpp"
+#include "level_matcher.hpp"
 
 namespace gpu::hard
 {
@@ -20,7 +21,7 @@ namespace gpu::hard
 class Instance : public vk::Instance
 {
 public:
-    explicit Instance();
+    explicit Instance(LevelMatcher::RuleSet const& a_rules = {});
     ~Instance();
     HOLY_TRINITY_ONLY_MOVE(Instance);
 

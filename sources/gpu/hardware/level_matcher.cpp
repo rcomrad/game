@@ -4,67 +4,95 @@
 
 #include <mutex>
 #include <shared_mutex>
+#include <utility>
 
-gpu::hard::LevelMatcher::LevelMatcher()
+gpu::hard::LevelMatcher::LevelMatcher(RuleSet const& a_rules)
 {
-    // addDefaultMessageLevels();
+    addRules(a_rules);
 
-    registrateBaseCommand("vulkan msglvl",
-                          "Clear every Vulkan message-level rule.");
-    // registrateBaseCommand("vulkan msglvl default",
-    //                       "Restore the default Vulkan message-level rules.");
+    registrateBaseCommand(
+        "vulkan msglvl",
+        "Manage Vulkan message-level rules (clear | default).");
 }
 
-void
-gpu::hard::LevelMatcher::addDefaultMessageLevels()
+gpu::hard::LevelMatcher::RuleSet
+gpu::hard::LevelMatcher::defaultRules()
 {
-    // // Both core checks and GPU-AV are enabled on purpose: the project
-    // prefers
-    // // the strictest validation configuration. The layer only warns about the
-    // // resulting slowdown.
-    // m_levels.insert_or_assign("VALIDATION-SETTINGS", core::LogLevel::INFO);
-
-    // // VK_EXT_debug_utils is required by the debug callback itself.
-    // m_levels.insert_or_assign("BestPractices-specialuse-extension",
-    //                           core::LogLevel::INFO);
-
-    // // GPU-AV forces the features it needs in vkCreateDevice(). These
-    // messages
-    // // describe the layer's own configuration, not an application problem.
-    // m_levels.insert_or_assign("WARNING-GPU-Assisted-Validation",
-    //                           core::LogLevel::INFO);
-
-    setRule("BestPractices-vkBindBufferMemory-small-dedicated-allocation",
-            core::LogLevel::INFO);
-    setRule("BestPractices-vkBindImageMemory-small-dedicated-allocation",
-            core::LogLevel::INFO);
+    // The current allocation strategy uses dedicated allocations for buffers
+    // and images; the best-practices performance warning about them is not
+    // actionable.
+    RuleSet rules;
+    rules.push_back(
+        {"BestPractices-vkBindBufferMemory-small-dedicated-allocation",
+         core::LogLevel::INFO});
+    rules.push_back(
+        {"BestPractices-vkBindImageMemory-small-dedicated-allocation",
+         core::LogLevel::INFO});
+    return rules;
 }
 
-void
-gpu::hard::LevelMatcher::setRule(std::string const& a_name,
-                                 core::LogLevel a_level)
+gpu::hard::LevelMatcher::RuleSet
+gpu::hard::LevelMatcher::testRules()
 {
-    if (a_name.empty())
+    RuleSet rules = defaultRules();
+
+    // Both core checks and GPU-AV are enabled on purpose: the project prefers
+    // the strictest validation configuration. The layer only warns about the
+    // resulting slowdown.
+    rules.push_back({"VALIDATION-SETTINGS", core::LogLevel::INFO});
+
+    // VK_EXT_debug_utils is required by the debug callback itself, so the
+    // best-practices warning about it is not actionable.
+    rules.push_back(
+        {"BestPractices-specialuse-extension", core::LogLevel::INFO});
+
+    // GPU-AV forces the features it needs in vkCreateDevice(). These messages
+    // describe the layer's own configuration, not an application problem.
+    rules.push_back({"WARNING-GPU-Assisted-Validation", core::LogLevel::INFO});
+
+    // Implicit third-party layers installed on the test machine (screen
+    // capture tools, overlays, ...) may be older than the requested Vulkan
+    // version. They are outside the project, so keep their version notices out
+    // of the test warning stream. Only warnings are remapped, so loader errors
+    // remain errors.
+    rules.push_back({"Loader Message", core::LogLevel::INFO});
+    return rules;
+}
+
+std::unordered_map<std::string, core::LogLevel>
+gpu::hard::LevelMatcher::buildRuleMap(RuleSet const& a_rules)
+{
+    std::unordered_map<std::string, core::LogLevel> rules;
+    for (auto const& rule : a_rules)
     {
-        THROW("Empty msg rule");
+        if (rule.name.empty())
+        {
+            THROW("Empty msg rule");
+        }
+        rules.insert_or_assign(rule.name, rule.level);
     }
+    return rules;
+}
+
+void
+gpu::hard::LevelMatcher::addRules(RuleSet const& a_rules)
+{
+    auto const rules = buildRuleMap(a_rules);
 
     std::unique_lock<RWLockBase> const lock(m_mutex);
-    m_levels.insert_or_assign(a_name, a_level);
+    for (auto const& [name, level] : rules)
+    {
+        m_levels.insert_or_assign(name, level);
+    }
 }
 
 void
-gpu::hard::LevelMatcher::removeRule(std::string const& a_name)
+gpu::hard::LevelMatcher::replaceRules(RuleSet const& a_rules)
 {
+    auto rules = buildRuleMap(a_rules);
+
     std::unique_lock<RWLockBase> const lock(m_mutex);
-
-    auto const it = m_levels.find(a_name);
-    if (m_levels.end() == it)
-    {
-        THROW("No such rule '%s'", a_name);
-    }
-
-    m_levels.erase(a_name);
+    m_levels = std::move(rules);
 }
 
 void
@@ -79,6 +107,15 @@ gpu::hard::LevelMatcher::getLevel(
     vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,
     const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData) const
 {
+    // Rules only remap warnings. Errors keep their severity even when their
+    // message id is also used for harmless informational messages (the loader
+    // uses "Loader Message" for both, for example).
+    if (a_severity != vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning ||
+        pCallbackData == nullptr || pCallbackData->pMessageIdName == nullptr)
+    {
+        return severityToLogLevel(a_severity);
+    }
+
     std::shared_lock<RWLockBase> const lock(m_mutex);
     auto const it = m_levels.find(pCallbackData->pMessageIdName);
     if (m_levels.end() == it)
@@ -110,23 +147,24 @@ gpu::hard::LevelMatcher::severityToLogLevel(
 void
 gpu::hard::LevelMatcher::msgLevelsCommand(core::Command& a_command)
 {
-    a_command.argCount(1).noVars(); // TODO: Add throw inside command checks
-    auto& comm = a_command.arguments[0];
-    if (comm == "clear")
+    if (!a_command.argCount(1).noVars())
+    {
+        return;
+    }
+
+    std::string const& action = a_command.arguments[0];
+    if (action == "clear")
     {
         clearAllRules();
         LOG_CMD("All Vulkan message-level rules cleared");
     }
-    else if (comm == "default")
+    else if (action == "default")
     {
-        clearAllRules();
-        addDefaultMessageLevels();
+        replaceRules(defaultRules());
         LOG_CMD("Default Vulkan message-level rules restored");
     }
+    else
+    {
+        LOG_ERROR("Unknown Vulkan message-level action '%s'", action);
+    }
 }
-
-/*
-
-TODO: if there are no LOG_CMD in command handler we have unknown exception
-
-*/
