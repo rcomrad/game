@@ -13,7 +13,6 @@
 #include "gpu/utils/vk_converter.hpp"
 
 #include "debug_callback.hpp"
-#include "level_matcher.hpp"
 
 namespace gpu::hard
 {
@@ -21,13 +20,15 @@ namespace gpu::hard
 class Instance : public vk::Instance
 {
 public:
-    explicit Instance(LevelMatcher::RuleSet const& a_rules = {});
+    Instance();
     ~Instance();
     HOLY_TRINITY_ONLY_MOVE(Instance);
 
     std::vector<vk::PhysicalDevice> getPhysicalDevices() const;
 
     VK_CONVERTER(vk::Instance);
+
+    void create();
 
 private:
     std::unique_ptr<DebugCallback> m_debug_callback;

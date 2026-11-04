@@ -6,8 +6,9 @@ namespace kustest
 {
 
 InstanceFixture::InstanceFixture()
-    : m_instance(gpu::hard::LevelMatcher::testRules())
 {
+    execCommand("vulkan msglvl __default_for_test");
+    m_instance.create();
 }
 
 gpu::hard::Instance&

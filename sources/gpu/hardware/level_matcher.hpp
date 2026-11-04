@@ -15,37 +15,24 @@ namespace gpu::hard
 class LevelMatcher : public core::CommandCaller
 {
 public:
-    struct Rule
-    {
-        std::string name;
-        core::LogLevel level;
-    };
-    using RuleSet = std::vector<Rule>;
-
-    explicit LevelMatcher(RuleSet const& a_rules = {});
+    LevelMatcher();
 
     core::LogLevel getLevel(
         vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,
         const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData) const;
 
-    // Rules restored by "vulkan msglvl default".
-    static RuleSet defaultRules();
-
-    // Test-environment rules: defaultRules plus suppression of messages
-    // produced by the local validation-layer configuration and by implicit
-    // third-party layers. Only warnings are remapped, so loader errors stay
-    // visible.
-    static RuleSet testRules();
-
 private:
     mutable RWLockBase m_mutex;
-    std::unordered_map<std::string, core::LogLevel> m_levels;
+    std::unordered_map<std::string, core::LogLevel> m_name_rules;
+    std::unordered_map<std::string, core::LogLevel> m_text_rules;
 
-    static std::unordered_map<std::string, core::LogLevel> buildRuleMap(
-        RuleSet const& a_rules);
-    void addRules(RuleSet const& a_rules);
-    void replaceRules(RuleSet const& a_rules);
+    void setNameRule(std::string const& a_name, core::LogLevel a_level);
+    void setTextRule(std::string const& a_name, core::LogLevel a_level);
+    void removeRule(std::string const& a_name);
+
     void clearAllRules();
+    void addTestRules();
+    void addDefaultMessageLevels();
 
     static core::LogLevel severityToLogLevel(
         vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity);

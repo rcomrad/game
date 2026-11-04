@@ -4,10 +4,9 @@
 
 #include <utility>
 
-gpu::hard::Instance::Instance(LevelMatcher::RuleSet const& a_rules)
-    : m_debug_callback(std::make_unique<DebugCallback>(a_rules))
+gpu::hard::Instance::Instance()
+    : m_debug_callback(std::make_unique<DebugCallback>())
 {
-    *static_cast<vk::Instance*>(this) = create(m_debug_callback);
 }
 
 gpu::hard::Instance::~Instance()
@@ -15,6 +14,12 @@ gpu::hard::Instance::~Instance()
     // TODO:
     // vk::destroyInstance(toBase());
     // vkDestroyInstance(toBase());
+}
+
+void
+gpu::hard::Instance::create()
+{
+    *static_cast<vk::Instance*>(this) = create(m_debug_callback);
 }
 
 vk::Instance

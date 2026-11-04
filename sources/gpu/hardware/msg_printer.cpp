@@ -7,22 +7,12 @@
 namespace gpu::hard
 {
 
-MsgPrinter::MsgPrinter(LevelMatcher::RuleSet const& a_rules)
-    : m_lvl_matcher(a_rules)
-{
-}
-
 void
 MsgPrinter::print(
     VkDebugUtilsMessageSeverityFlagBitsEXT const a_severity,
     VkDebugUtilsMessageTypeFlagsEXT const a_type,
     VkDebugUtilsMessengerCallbackDataEXT const* pCallbackData) const
 {
-    if (pCallbackData == nullptr || pCallbackData->pMessage == nullptr)
-    {
-        return;
-    }
-
     auto const severity =
         static_cast<vk::DebugUtilsMessageSeverityFlagBitsEXT>(a_severity);
     auto const type = static_cast<vk::DebugUtilsMessageTypeFlagBitsEXT>(a_type);

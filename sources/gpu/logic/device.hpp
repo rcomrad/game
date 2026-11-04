@@ -3,8 +3,12 @@
 #include "kernel/utility/macroses/holy_trinity.hpp"
 #include <vulkan/vulkan.hpp>
 
-#include "gpu/hardware/device.hpp"
 #include "gpu/utils/typedef.hpp"
+
+namespace gpu::hard
+{
+class Device;
+}
 
 namespace gpu::logic
 {
@@ -24,10 +28,18 @@ private:
     float priority;
     hard::Device& m_physical_device;
 
+    using FeatureChain =
+        vk::StructureChain<vk::PhysicalDeviceFeatures2,
+                           vk::PhysicalDeviceTimelineSemaphoreFeatures,
+                           vk::PhysicalDeviceVulkanMemoryModelFeatures,
+                           vk::PhysicalDeviceBufferDeviceAddressFeatures,
+                           vk::PhysicalDeviceScalarBlockLayoutFeatures,
+                           vk::PhysicalDevice8BitStorageFeatures>;
+    static FeatureChain getNext(hard::Device& a_device);
+
     static vk::Device create(hard::Device& a_device,
                              type::FamilyIndex a_family_index,
                              float& a_priority);
-    vk::DeviceCreateInfo getDeviceInfo();
 };
 
 } // namespace gpu::logic

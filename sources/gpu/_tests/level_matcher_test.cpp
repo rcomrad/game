@@ -6,113 +6,82 @@
 
 namespace kustest
 {
-namespace
-{
-
-VkDebugUtilsMessengerCallbackDataEXT
-makeCallbackData(char const* a_message_id)
-{
-    VkDebugUtilsMessengerCallbackDataEXT data{};
-    data.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CALLBACK_DATA_EXT;
-    data.pMessageIdName = a_message_id;
-    data.pMessage       = "test message";
-    return data;
-}
-
-} // namespace
 
 class LevelMatcherTest : public CommandsFixture
 {
+    using Severity = vk::DebugUtilsMessageSeverityFlagBitsEXT;
+
 protected:
-    LevelMatcherTest() : m_matcher(gpu::hard::LevelMatcher::testRules())
+    void check(bool a_turn_on_redefinition)
     {
-    }
+        for (auto [s, n] : std::initializer_list<std::pair<Severity, char>>{
+                 {Severity::eVerbose, 's'},
+                 {Severity::eInfo,    's'},
+                 {Severity::eWarning, 'w'},
+                 {Severity::eError,   'e'}
+        })
+        {
 
-    gpu::hard::LevelMatcher& getMatcher()
-    {
-        return m_matcher;
-    }
-
-    static core::LogLevel levelFor(
-        gpu::hard::LevelMatcher& a_matcher,
-        vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,
-        char const* a_message_id)
-    {
-        auto data = makeCallbackData(a_message_id);
-        return a_matcher.getLevel(a_severity, &data);
+            expect("test_stable_msg", s, n);
+            expect("test_msg_s", s, a_turn_on_redefinition ? ' ' : n);
+            expect("test_msg_t", s, a_turn_on_redefinition ? ' ' : n);
+            expect("test_msg_i", s, a_turn_on_redefinition ? ' ' : n);
+            expect("test_msg_w", s, a_turn_on_redefinition ? ' ' : n);
+            expect("test_msg_e", s, a_turn_on_redefinition ? ' ' : n);
+        }
     }
 
 private:
     gpu::hard::LevelMatcher m_matcher;
+
+    void expect(std::string const& a_message_id_name,
+                Severity const a_severity,
+                char a_flag)
+    {
+        core::LogLevel output_level;
+        if (' ' == a_flag)
+        {
+            a_flag = a_message_id_name.back();
+        }
+        switch (a_flag)
+        {
+            case 's':
+                output_level = core::LogLevel::SPAM;
+                break;
+            case 't':
+                output_level = core::LogLevel::TRACE;
+                break;
+            case 'i':
+                output_level = core::LogLevel::INFO;
+                break;
+            case 'w':
+                output_level = core::LogLevel::WARN;
+                break;
+            case 'e':
+                output_level = core::LogLevel::ERROR;
+                break;
+        }
+
+        VkDebugUtilsMessengerCallbackDataEXT data{};
+        data.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CALLBACK_DATA_EXT;
+        data.pMessageIdName = a_message_id_name.data();
+        data.pMessage       = "test message";
+
+        EXPECT_EQ(m_matcher.getLevel(a_severity, &data), output_level)
+            << a_message_id_name;
+    }
 };
 
 TEST_F(LevelMatcherTest, TestRulesDemoteKnownWarnings)
 {
-    auto const warning = vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning;
+    execCommand("vulkan msglvl clear");
+    check(false);
 
-    EXPECT_EQ(levelFor(getMatcher(), warning, "VALIDATION-SETTINGS"),
-              core::LogLevel::INFO);
-    EXPECT_EQ(
-        levelFor(getMatcher(), warning, "BestPractices-specialuse-extension"),
-        core::LogLevel::INFO);
-    EXPECT_EQ(
-        levelFor(getMatcher(), warning, "WARNING-GPU-Assisted-Validation"),
-        core::LogLevel::INFO);
-    EXPECT_EQ(levelFor(getMatcher(), warning,
-                       "BestPractices-vkBindBufferMemory-"
-                       "small-dedicated-allocation"),
-              core::LogLevel::INFO);
-    EXPECT_EQ(levelFor(getMatcher(), warning,
-                       "BestPractices-vkBindImageMemory-"
-                       "small-dedicated-allocation"),
-              core::LogLevel::INFO);
-    EXPECT_EQ(levelFor(getMatcher(), warning, "Loader Message"),
-              core::LogLevel::INFO);
-}
-
-TEST_F(LevelMatcherTest, RulesDoNotHideErrorsOrRemapInfo)
-{
-    EXPECT_EQ(levelFor(getMatcher(),
-                       vk::DebugUtilsMessageSeverityFlagBitsEXT::eError,
-                       "Loader Message"),
-              core::LogLevel::ERROR);
-    EXPECT_EQ(levelFor(getMatcher(),
-                       vk::DebugUtilsMessageSeverityFlagBitsEXT::eError,
-                       "VALIDATION-SETTINGS"),
-              core::LogLevel::ERROR);
-    EXPECT_EQ(levelFor(getMatcher(),
-                       vk::DebugUtilsMessageSeverityFlagBitsEXT::eInfo,
-                       "Loader Message"),
-              core::LogLevel::SPAM);
-}
-
-TEST_F(LevelMatcherTest, UnknownOrMissingMessageIdUsesSeverity)
-{
-    auto const warning = vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning;
-
-    EXPECT_EQ(levelFor(getMatcher(), warning, "unknown-message"),
-              core::LogLevel::WARN);
-    EXPECT_EQ(levelFor(getMatcher(), warning, nullptr), core::LogLevel::WARN);
-    EXPECT_EQ(getMatcher().getLevel(warning, nullptr), core::LogLevel::WARN);
-}
-
-TEST_F(LevelMatcherTest, ClearAndDefaultCommandsChangeRules)
-{
-    auto const warning = vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning;
+    execCommand("vulkan msglvl __special_test_case");
+    check(true);
 
     execCommand("vulkan msglvl clear");
-    EXPECT_EQ(levelFor(getMatcher(), warning, "Loader Message"),
-              core::LogLevel::WARN);
-
-    execCommand("vulkan msglvl default");
-    EXPECT_EQ(levelFor(getMatcher(), warning, "Loader Message"),
-              core::LogLevel::WARN);
-    EXPECT_EQ(levelFor(getMatcher(), warning, "VALIDATION-SETTINGS"),
-              core::LogLevel::WARN);
-    EXPECT_EQ(levelFor(getMatcher(), warning,
-                       "BestPractices-vkBindBufferMemory-"
-                       "small-dedicated-allocation"),
-              core::LogLevel::INFO);
+    check(false);
 }
 
 } // namespace kustest

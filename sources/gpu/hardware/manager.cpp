@@ -12,6 +12,7 @@ gpu::hard::Manager::Manager()
 
     SCOPED_TRACE_INIT("hardware devices");
 
+    m_instance.create();
     auto vk_devices = m_instance.getPhysicalDevices();
     for (auto& device : vk_devices)
     {
