@@ -8,6 +8,7 @@
 #include <map>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <unordered_set>
 
 #include "command.hpp"
@@ -21,19 +22,30 @@ namespace core
 class CommandHandler : protected TablePrinter
 {
 public:
-    using CommandFunc = std::function<void(Command&)>;
+    using CommandFunc = std::function<void(Command&, void*)>;
 
     CommandHandler();
+
+    // The global handler is the one owned by KERNEL. CommandCaller uses it so
+    // that command_caller.hpp does not have to include kernel.hpp (which would
+    // create an include cycle).
+    static CommandHandler& getGlobal() noexcept;
 
     std::mutex& listenCommandBuffer(InputBuffer* a_buffer);
     void unlistenCommandBuffer(InputBuffer* a_buffer);
 
-    void registrateCommand(const char* a_name,
+    bool registrateCommand(const char* a_name,
                            const char* a_description,
                            const char* a_args,
+                           void* a_instance,
                            CommandFunc a_func);
 
-    void unregistrateCommand(const std::string& a_name);
+    void unregistrateCommand(std::string_view a_name);
+
+    // Rebinds an already registered command to another instance. CommandCaller
+    // uses this on move, Manager uses it when the selected device changes.
+    bool updateCommandInstance(std::string_view a_name,
+                               void* a_instance) noexcept;
 
 protected:
     void init();
@@ -46,10 +58,14 @@ private:
 
     struct CommandInfo : TablePrinter
     {
-        CommandInfo(const char* a_desc, const char* a_args, CommandFunc a_func);
+        CommandInfo(const char* a_desc,
+                    const char* a_args,
+                    void* a_instance,
+                    CommandFunc a_func);
 
         const char* desc;
         const char* args;
+        void* instance;
         CommandFunc func;
 
         void print() const final;
@@ -61,7 +77,7 @@ private:
     void help(Command& a_command);
     void test(Command& a_command);
 
-    void addPartialCommands(const std::string& a_name);
+    void addPartialCommands(std::string_view a_name);
     void rebuildPartialCommands();
 
     void print() const final;

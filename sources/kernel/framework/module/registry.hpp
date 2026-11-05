@@ -2,13 +2,13 @@
 
 //--------------------------------------------------------------------------------
 
+#include "kernel/framework/command/command_caller.hpp"
+#include "kernel/framework/logger/include_me.hpp"
+
 #include <atomic>
 #include <memory>
 #include <ranges>
 #include <vector>
-
-#include "kernel/framework/command/command.hpp"
-#include "kernel/framework/logger/include_me.hpp"
 
 #include "module.hpp"
 
@@ -17,7 +17,7 @@
 namespace core
 {
 
-class ModuleRegistry : public TablePrinter
+class ModuleRegistry : public CommandCaller<ModuleRegistry>, public TablePrinter
 {
 public:
     ModuleRegistry() noexcept;

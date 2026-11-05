@@ -45,7 +45,10 @@ gpu::hard::Device::getMemoryTypeIndex(type::MemoryTypeBits a_type_filter,
 void
 gpu::hard::Device::printFamilyProperty(core::Command& a_command)
 {
-    a_command.noVars().noArgs();
+    if (!a_command.noVars().noArgs())
+    {
+        return;
+    }
 
     std::string result;
     // TODO: table

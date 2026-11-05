@@ -1,10 +1,10 @@
-#include <algorithm>
-#include <ranges>
-#include <vector>
-
 #include "kernel/framework/command/handler.hpp"
 #include "kernel/framework/logger/include_me.hpp"
 #include "kernel/tester/commands_fixture.hpp"
+
+#include <algorithm>
+#include <ranges>
+#include <vector>
 
 namespace kustest
 {
@@ -319,28 +319,28 @@ TEST_F(UTablePrinter, command_handler_help)
     // clang-format on
 
     TestCommandHandler handler;
-    auto empty_handler = [](core::Command&) {};
+    auto empty_handler = [](core::Command&, void*) {};
     handler.registrateCommand(
         "___internal_test",
         "This command is used in unit tests. Don't use it. It's meaningless.",
-        "", empty_handler);
+        "", nullptr, empty_handler);
     handler.registrateCommand("help",
-                              "Displays a list of all available commands.",
-                              "", empty_handler);
+                              "Displays a list of all available commands.", "",
+                              nullptr, empty_handler);
     handler.registrateCommand(
         "var_set", "Assign a value to the specified variable.",
-        "variable_name=variable_value...", empty_handler);
+        "variable_name=variable_value...", nullptr, empty_handler);
     handler.registrateCommand(
         "var_show",
         "Print the current value for the specified variable. If no "
         "name is specified, all variables will be selected.",
-        "[variable_name]...", empty_handler);
+        "[variable_name]...", nullptr, empty_handler);
     handler.registrateCommand(
         "var_help",
         "Print the possible values of the variables. "
         "If the variable names are not specified, "
         "print all the variable and their possible values.",
-        "[variable_name]...", empty_handler);
+        "[variable_name]...", nullptr, empty_handler);
 
     auto result = handler.buildTable();
 

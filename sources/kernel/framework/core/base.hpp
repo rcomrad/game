@@ -16,8 +16,8 @@
 namespace core
 {
 
-class Base : public VariableStorage,
-             public CommandHandler,
+class Base : public CommandHandler,
+             public VariableStorage,
              public FileSystem,
              public StateStorage,
              public ModuleRegistry

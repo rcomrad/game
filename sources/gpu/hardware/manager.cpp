@@ -3,7 +3,6 @@
 #include "kernel/framework/include_me.hpp"
 
 gpu::hard::Manager::Manager()
-    : m_command_context(std::make_unique<CommandContext>(this))
 {
     SCOPED_TRACE_INIT("hardware devices");
 
@@ -18,14 +17,12 @@ gpu::hard::Manager::Manager()
 }
 
 gpu::hard::Manager::Manager(Manager&& a_other) noexcept
-    : m_command_context(std::move(a_other.m_command_context)),
+    : CommandCaller<Manager>(std::move(a_other)),
       m_instance(std::move(a_other.m_instance)),
-      m_devices(std::move(a_other.m_devices))
+      m_devices(std::move(a_other.m_devices)),
+      m_selected_device(a_other.m_selected_device)
 {
-    if (m_command_context)
-    {
-        m_command_context->self = this;
-    }
+    updateSelectedDeviceCommand();
 }
 
 gpu::hard::Manager&
@@ -36,51 +33,47 @@ gpu::hard::Manager::operator=(Manager&& a_other) noexcept
         return *this;
     }
 
-    unregistrateCommands();
+    CommandCaller<Manager>::operator=(std::move(a_other));
 
-    m_command_context = std::move(a_other.m_command_context);
     m_instance        = std::move(a_other.m_instance);
     m_devices         = std::move(a_other.m_devices);
+    m_selected_device = a_other.m_selected_device;
 
-    if (m_command_context)
-    {
-        m_command_context->self = this;
-    }
-
+    updateSelectedDeviceCommand();
     return *this;
-}
-
-gpu::hard::Manager::~Manager()
-{
-    unregistrateCommands();
 }
 
 void
 gpu::hard::Manager::registrateCommands()
 {
-    auto* context = m_command_context.get();
+    registrateBaseCommand("eng.hard.show_dev",
+                          "Prints available graphical devices.", "",
+                          [](core::Command& a_command, Manager& a_self)
+                          { a_self.printDeviceInfo(a_command); });
 
-    KERNEL.registrateCommand("eng.hard.show_dev",
-                             "Prints available graphical devices.", "",
-                             [context](core::Command& a_command)
-                             { context->self->printDeviceInfo(a_command); });
+    registrateBaseCommand(
+        "eng.hard.set_dev", "Sets physical device for commands to use.",
+        "device_id", [](core::Command& a_command, Manager& a_self)
+        { a_self.setDevice(a_command); });
 
-    KERNEL.registrateCommand("eng.hard.set_dev",
-                             "Sets physical device for commands to use.",
-                             "device_id", [context](core::Command& a_command)
-                             { context->self->setDevice(a_command); });
+    if (!m_devices.empty())
+    {
+        registrateBaseCommand(Device::CMD_DEV_PROPERTY_NAME,
+                              "Prints properties of selected graphics device.",
+                              "", &m_devices.at(m_selected_device),
+                              [](core::Command& a_command, Device& a_self)
+                              { a_self.printFamilyProperty(a_command); });
+    }
 }
 
 void
-gpu::hard::Manager::unregistrateCommands()
+gpu::hard::Manager::updateSelectedDeviceCommand()
 {
-    if (!m_command_context)
+    if (!m_devices.empty())
     {
-        return;
+        updateCommandInstance(Device::CMD_DEV_PROPERTY_NAME,
+                              &m_devices.at(m_selected_device));
     }
-
-    KERNEL.unregistrateCommand("eng.hard.show_dev");
-    KERNEL.unregistrateCommand("eng.hard.set_dev");
 }
 
 gpu::hard::Instance&
@@ -127,6 +120,9 @@ gpu::hard::Manager::setDevice(core::Command& a_command)
         LOG_ERROR("Bad device id: %d", num);
         return;
     }
+
+    m_selected_device = static_cast<std::size_t>(num);
+    updateSelectedDeviceCommand();
 
     LOG_CMD("Successfully selected device #%d for command usage", num);
 }

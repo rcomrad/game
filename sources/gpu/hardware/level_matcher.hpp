@@ -12,11 +12,10 @@
 namespace gpu::hard
 {
 
-class LevelMatcher
+class LevelMatcher : public core::CommandCaller<LevelMatcher>
 {
 public:
     LevelMatcher();
-    ~LevelMatcher();
 
     core::LogLevel getLevel(
         vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,

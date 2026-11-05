@@ -1,20 +1,19 @@
 #pragma once
 
-#include <unordered_map>
-
-#include "kernel/framework/command/command.hpp"
+#include "kernel/framework/command/command_caller.hpp"
 #include "kernel/framework/module/include_me.hpp"
+
+#include <unordered_map>
 
 #include "connection_pool.hpp"
 
 namespace database
 {
 
-class DBModule : public core::Module
+class DBModule : public core::Module, public core::CommandCaller<DBModule>
 {
 public:
     DBModule();
-    ~DBModule();
 
     ConnectionPool& getConnectionPool(const std::string& a_name);
 

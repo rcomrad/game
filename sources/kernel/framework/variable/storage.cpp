@@ -73,23 +73,25 @@ void
 core::VariableStorage::init()
 {
     // TODO: -f
-    KERNEL.registrateCommand(
-        "var_set", "Assign a value to the specified variable.",
-        "variable_name=variable_value...",
-        [this](core::Command& a_command) { setCommandHandler(a_command); });
-    KERNEL.registrateCommand(
+    registrateBaseCommand("var_set",
+                          "Assign a value to the specified variable.",
+                          "variable_name=variable_value...",
+                          [](core::Command& a_command, VariableStorage& a_self)
+                          { a_self.setCommandHandler(a_command); });
+    registrateBaseCommand(
         "var_show",
         "Print the current value for the specified variable. If no "
         "name is specified, all variables will be selected.",
         "[variable_name]...",
-        [this](core::Command& a_command) { showVarCommandHandler(a_command); });
-    KERNEL.registrateCommand(
-        "var_help",
-        "Print the possible values of the variables. "
-        "If the variable names are not specified, "
-        "print all the variable and their possible values.",
-        "[variable_name]...",
-        [this](core::Command& a_command) { varHelpCommandHandler(a_command); });
+        [](core::Command& a_command, VariableStorage& a_self)
+        { a_self.showVarCommandHandler(a_command); });
+    registrateBaseCommand("var_help",
+                          "Print the possible values of the variables. "
+                          "If the variable names are not specified, "
+                          "print all the variable and their possible values.",
+                          "[variable_name]...",
+                          [](core::Command& a_command, VariableStorage& a_self)
+                          { a_self.varHelpCommandHandler(a_command); });
 
     KERNEL.listenCommand("var_set", StateStorage::StateType::MERGE_VARS |
                                         StateStorage::StateType::MERGE_ARGS);

@@ -28,7 +28,7 @@ namespace core
 
 class StateStorage;
 
-class VariableStorage
+class VariableStorage : public CommandCaller<VariableStorage>
 {
 public:
     VariableStorage();

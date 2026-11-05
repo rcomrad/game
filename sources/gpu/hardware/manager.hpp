@@ -2,8 +2,8 @@
 
 #include "kernel/framework/command/include_me.hpp"
 
+#include <cstddef>
 #include <deque>
-#include <memory>
 
 #include "device.hpp"
 #include "instance.hpp"
@@ -11,13 +11,12 @@
 namespace gpu::hard
 {
 
-class Manager
+class Manager : public core::CommandCaller<Manager>
 {
 public:
     Manager();
     Manager(Manager&& a_other) noexcept;
     Manager& operator=(Manager&& a_other) noexcept;
-    ~Manager();
 
     Manager(const Manager&)            = delete;
     Manager& operator=(const Manager&) = delete;
@@ -26,24 +25,12 @@ public:
     Device& getDevice();
 
 private:
-    struct CommandContext
-    {
-        explicit CommandContext(Manager* a_self) noexcept : self(a_self)
-        {
-        }
-
-        Manager* self;
-    };
-
-    // Stable address: commands registered below capture this object, so
-    // moving Manager must not invalidate their target.
-    std::unique_ptr<CommandContext> m_command_context;
-
     Instance m_instance;
     std::deque<Device> m_devices;
+    std::size_t m_selected_device = 0;
 
     void registrateCommands();
-    void unregistrateCommands();
+    void updateSelectedDeviceCommand();
 
     void printDeviceInfo(core::Command& a_command);
     void setDevice(core::Command& a_command);

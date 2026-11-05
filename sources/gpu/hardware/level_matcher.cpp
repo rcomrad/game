@@ -7,19 +7,12 @@
 #include <unordered_set>
 #include <utility>
 
-#include "kernel/framework/core/kernel.hpp"
-
 gpu::hard::LevelMatcher::LevelMatcher()
 {
-    KERNEL.registrateCommand(
-        "vulkan msglvl",
-        "Manage Vulkan message-level rules (clear | default).", "",
-        [this](core::Command& a_command) { msgLevelsCommand(a_command); });
-}
-
-gpu::hard::LevelMatcher::~LevelMatcher()
-{
-    KERNEL.unregistrateCommand("vulkan msglvl");
+    registrateBaseCommand(
+        "vulkan msglvl", "Manage Vulkan message-level rules (clear | default).",
+        "", [](core::Command& a_command, LevelMatcher& a_self)
+        { a_self.msgLevelsCommand(a_command); });
 }
 
 core::LogLevel
