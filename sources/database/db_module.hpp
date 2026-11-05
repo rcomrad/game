@@ -2,6 +2,7 @@
 
 #include <unordered_map>
 
+#include "kernel/framework/command/command.hpp"
 #include "kernel/framework/module/include_me.hpp"
 
 #include "connection_pool.hpp"
@@ -9,10 +10,11 @@
 namespace database
 {
 
-class DBModule : public core::Module, public core::CommandCaller
+class DBModule : public core::Module
 {
 public:
     DBModule();
+    ~DBModule();
 
     ConnectionPool& getConnectionPool(const std::string& a_name);
 
@@ -22,8 +24,8 @@ protected:
 private:
     std::unordered_map<std::string, ConnectionPool> m_con_pools;
 
-    COMMAND_HANDLER(dbAddCred, 0);
-    COMMAND_HANDLER(dbDump, 1);
+    void dbAddCred(core::Command& a_command);
+    void dbDump(core::Command& a_command);
 };
 
 } // namespace database

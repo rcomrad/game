@@ -319,26 +319,28 @@ TEST_F(UTablePrinter, command_handler_help)
     // clang-format on
 
     TestCommandHandler handler;
+    auto empty_handler = [](core::Command&) {};
     handler.registrateCommand(
-        0, "___internal_test", nullptr,
+        "___internal_test",
         "This command is used in unit tests. Don't use it. It's meaningless.",
-        "");
-    handler.registrateCommand(0, "help", nullptr,
-                              "Displays a list of all available commands.", "");
-    handler.registrateCommand(0, "var_set", nullptr,
-                              "Assign a value to the specified variable.",
-                              "variable_name=variable_value...");
+        "", empty_handler);
+    handler.registrateCommand("help",
+                              "Displays a list of all available commands.",
+                              "", empty_handler);
     handler.registrateCommand(
-        0, "var_show", nullptr,
+        "var_set", "Assign a value to the specified variable.",
+        "variable_name=variable_value...", empty_handler);
+    handler.registrateCommand(
+        "var_show",
         "Print the current value for the specified variable. If no "
         "name is specified, all variables will be selected.",
-        "[variable_name]...");
+        "[variable_name]...", empty_handler);
     handler.registrateCommand(
-        0, "var_help", nullptr,
+        "var_help",
         "Print the possible values of the variables. "
         "If the variable names are not specified, "
         "print all the variable and their possible values.",
-        "[variable_name]...");
+        "[variable_name]...", empty_handler);
 
     auto result = handler.buildTable();
 

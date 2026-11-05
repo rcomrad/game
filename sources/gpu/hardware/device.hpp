@@ -11,7 +11,7 @@ namespace gpu::hard
 {
 
 // TODO: do we need deleter?
-class Device : public vk::PhysicalDevice, public core::CommandCaller
+class Device : public vk::PhysicalDevice
 {
 public:
     static constexpr auto CMD_DEV_PROPERTY_NAME = "eng.hard.dev_prop";
@@ -28,7 +28,7 @@ public:
         vk::MemoryPropertyFlags a_properties);
 
 private:
-    COMMAND_HANDLER(printFamilyProperty, 0);
+    void printFamilyProperty(core::Command& a_command);
 };
 
 } // namespace gpu::hard

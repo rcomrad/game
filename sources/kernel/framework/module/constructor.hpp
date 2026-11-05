@@ -6,7 +6,6 @@
 #include <string>
 #include <unordered_map>
 
-#include "kernel/framework/command/command_caller.hpp"
 #include "kernel/framework/logger/table/include_me.hpp"
 
 #include "module.hpp"

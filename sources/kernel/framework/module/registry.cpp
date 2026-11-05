@@ -19,18 +19,26 @@ core::ModuleRegistry::ModuleRegistry() noexcept : m_alive_count(0)
 void
 core::ModuleRegistry::init()
 {
-    registrateBaseCommand("mod_add",
-                          "Creates a module with the specified name.",
-                          "[module_name]...");
-    registrateBaseCommand(
+    KERNEL.registrateCommand(
+        "mod_add", "Creates a module with the specified name.",
+        "[module_name]...",
+        [this](core::Command& a_command) { modAdd(a_command); });
+    KERNEL.registrateCommand(
         "mod_list",
-        "Displays a list of all available modules and their current status.");
-    registrateBaseCommand(
+        "Displays a list of all available modules and their current status.",
+        "",
+        [this](core::Command& a_command) { modList(a_command); });
+    KERNEL.registrateCommand(
         "mod_info", "Displays the state history for the specified module.",
-        "module_name");
-    registrateBaseCommand("mod_all", "Displays all registered modules.");
-    registrateBaseCommand("mod_active_count",
-                          "Displays the number of currently active modules.");
+        "module_name",
+        [this](core::Command& a_command) { modInfo(a_command); });
+    KERNEL.registrateCommand(
+        "mod_all", "Displays all registered modules.", "",
+        [this](core::Command& a_command) { modAll(a_command); });
+    KERNEL.registrateCommand(
+        "mod_active_count",
+        "Displays the number of currently active modules.", "",
+        [this](core::Command& a_command) { modActiveCount(a_command); });
 
     KERNEL.listenCommand("mod_add", StateStorage::StateType::MERGE_ARGS);
 }

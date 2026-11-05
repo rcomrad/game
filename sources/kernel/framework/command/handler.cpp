@@ -13,19 +13,10 @@
 
 //--------------------------------------------------------------------------------
 
-core::CommandHandler::CommandInfo::CommandInfo(int a_caller_num,
-                                               CommandCaller* a_obj,
-                                               const char* a_desc,
-                                               const char* a_args)
-    : caller_num(a_caller_num),
-      obj(a_obj),
-      desc(a_desc),
-      args(a_args),
-      partial_command(false)
-{
-}
-
-core::CommandHandler::CommandInfo::CommandInfo(bool) : partial_command(true)
+core::CommandHandler::CommandInfo::CommandInfo(const char* a_desc,
+                                               const char* a_args,
+                                               CommandFunc a_func)
+    : desc(a_desc), args(a_args), func(std::move(a_func))
 {
 }
 
@@ -50,12 +41,12 @@ core::CommandHandler::CommandHandler()
 void
 core::CommandHandler::init()
 {
-    registrateBaseCommand("help", "Displays a list of all available commands.",
-                          "");
-    registrateBaseCommand(
+    registrateCommand("help", "Displays a list of all available commands.", "",
+                      [this](Command& a_command) { help(a_command); });
+    registrateCommand(
         "___internal_test",
         "This command is used in unit tests. Don't use it. It's meaningless.",
-        "");
+        "", [this](Command& a_command) { test(a_command); });
 }
 
 //--------------------------------------------------------------------------------
@@ -74,37 +65,62 @@ core::CommandHandler::unlistenCommandBuffer(InputBuffer* a_buffer)
     m_inp_buffers.erase(a_buffer);
 }
 
-core::CommandCaller**
-core::CommandHandler::getCallerPtrRef(const std::string& a_command)
+//--------------------------------------------------------------------------------
+
+void
+core::CommandHandler::registrateCommand(const char* a_name,
+                                        const char* a_description,
+                                        const char* a_args,
+                                        CommandFunc a_func)
 {
-    auto it = m_command_info.find(a_command);
-    if (it == m_command_info.end())
+    auto [it, inserted] = m_command_info.try_emplace(a_name, a_description,
+                                                     a_args, std::move(a_func));
+    if (inserted)
     {
-        THROW("No such command (%s)", a_command);
+        addPartialCommands(it->first);
     }
-    return &it->second.obj;
+}
+
+void
+core::CommandHandler::unregistrateCommand(const std::string& a_name)
+{
+    if (m_command_info.erase(a_name) != 0)
+    {
+        rebuildPartialCommands();
+    }
 }
 
 //--------------------------------------------------------------------------------
 
 void
-core::CommandHandler::registrateCommand(int a_caller_num,
-                                        const char* a_name,
-                                        CommandCaller* a_obj,
-                                        const char* a_description,
-                                        const char* a_args)
+core::CommandHandler::addPartialCommands(const std::string& a_name)
 {
-    auto const& name =
-        m_command_info
-            .try_emplace(a_name, a_caller_num, a_obj, a_description, a_args)
-            .first->first;
+    auto parts = utils::Slicer::copy(a_name, " \n\t");
 
-    auto cmd_parts = utils::Slicer::copy(name, "; \n\t");
-    if (cmd_parts.size() > 1) // TODO: while for commands from many words
+    std::string prefix;
+    std::size_t i = 0;
+    while (i + 1 < parts.size())
     {
-        m_command_info.emplace(cmd_parts[0], CommandInfo(true));
+        if (!prefix.empty())
+        {
+            prefix.push_back(' ');
+        }
+        prefix += parts[i++];
+        m_partial_commands.insert(prefix);
     }
 }
+
+void
+core::CommandHandler::rebuildPartialCommands()
+{
+    m_partial_commands.clear();
+    for (auto const& entry : m_command_info)
+    {
+        addPartialCommands(entry.first);
+    }
+}
+
+//--------------------------------------------------------------------------------
 
 bool
 core::CommandHandler::execIfAvailable() const
@@ -130,11 +146,6 @@ core::CommandHandler::execIfAvailable() const
     return true;
 }
 
-#define CALL_CASE(num)                             \
-    case num:                                      \
-        com_info.obj->commandCall##num(a_command); \
-        break;
-
 void
 core::CommandHandler::processCommand(Command& a_command) const
 {
@@ -147,33 +158,15 @@ core::CommandHandler::processCommand(Command& a_command) const
         LOG_INFO("Apply command '%s'", a_command.value);
 
         auto& com_info = it->second;
-        if (com_info.obj == nullptr)
+        if (!com_info.func)
         {
-            LOG_ERROR("Unable to apply command '%s': there is no object "
+            LOG_ERROR("Unable to apply command '%s': there is no handler "
                       "associated with the command",
                       a_command.value);
         }
-        else if (com_info.partial_command)
-        {
-            a_command.addArgToCommand();
-            processCommand(a_command);
-            return;
-        }
         else
         {
-            switch (com_info.caller_num)
-            {
-                CALL_CASE(0);
-                CALL_CASE(1);
-                CALL_CASE(2);
-                CALL_CASE(3);
-                CALL_CASE(4);
-
-                default:
-                    THROW("There are no command executor with #{}.",
-                          com_info.caller_num);
-                    break;
-            }
+            com_info.func(a_command);
 
             if (!a_command.execResultIsError())
             {
@@ -183,6 +176,13 @@ core::CommandHandler::processCommand(Command& a_command) const
             }
         }
     }
+    else if (m_partial_commands.count(a_command.value) &&
+             !a_command.arguments.empty())
+    {
+        a_command.addArgToCommand();
+        processCommand(a_command);
+        return;
+    }
     else
     {
         LOG_ERROR("Unable to apply command '%s': no suitable command handler",
@@ -191,8 +191,6 @@ core::CommandHandler::processCommand(Command& a_command) const
 
     a_command.callResultFunc();
 }
-
-#undef CALL_CASE
 
 //--------------------------------------------------------------------------------
 // Help command

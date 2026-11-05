@@ -7,7 +7,7 @@
 #include <ranges>
 #include <vector>
 
-#include "kernel/framework/command/command_caller.hpp"
+#include "kernel/framework/command/command.hpp"
 #include "kernel/framework/logger/include_me.hpp"
 
 #include "module.hpp"
@@ -17,7 +17,7 @@
 namespace core
 {
 
-class ModuleRegistry : public CommandCaller, public TablePrinter
+class ModuleRegistry : public TablePrinter
 {
 public:
     ModuleRegistry() noexcept;
@@ -47,11 +47,11 @@ private:
     std::atomic<int> m_alive_count;
     std::vector<std::unique_ptr<Module>> m_modules;
 
-    COMMAND_HANDLER(modAdd, 0);
-    COMMAND_HANDLER(modList, 1);
-    COMMAND_HANDLER(modInfo, 2);
-    COMMAND_HANDLER(modAll, 3);
-    COMMAND_HANDLER(modActiveCount, 4);
+    void modAdd(core::Command& a_command);
+    void modList(core::Command& a_command);
+    void modInfo(core::Command& a_command);
+    void modAll(core::Command& a_command);
+    void modActiveCount(core::Command& a_command);
 
     void print() const final;
 };

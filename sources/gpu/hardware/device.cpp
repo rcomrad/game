@@ -8,9 +8,6 @@
 gpu::hard::Device::Device(vk::PhysicalDevice& a_myself)
     : vk::PhysicalDevice(a_myself)
 {
-
-    // registrateBaseCommand(CMD_DEV_PROPERTY_NAME,
-    //                       "Prints properties of selected graphics device.");
 }
 
 //------------------------------------------------------------------

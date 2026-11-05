@@ -28,7 +28,7 @@ namespace core
 
 class StateStorage;
 
-class VariableStorage : public CommandCaller
+class VariableStorage
 {
 public:
     VariableStorage();
@@ -87,9 +87,9 @@ private:
                                 std::optional<TDefaultValue> a_default_value,
                                 Args... args);
 
-    COMMAND_HANDLER(setCommandHandler, 0);
-    COMMAND_HANDLER(showVarCommandHandler, 1);
-    COMMAND_HANDLER(varHelpCommandHandler, 2);
+    void setCommandHandler(core::Command& a_command);
+    void showVarCommandHandler(core::Command& a_command);
+    void varHelpCommandHandler(core::Command& a_command);
 };
 
 } // namespace core
