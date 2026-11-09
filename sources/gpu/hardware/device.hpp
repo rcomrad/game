@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kernel/framework/command/command_caller.hpp"
 #include "kernel/framework/command/include_me.hpp"
 #include "kernel/utility/macroses/holy_trinity.hpp"
 #include <vulkan/vulkan.hpp>
@@ -11,13 +12,13 @@ namespace gpu::hard
 {
 
 // TODO: do we need deleter?
-class Device : public vk::PhysicalDevice
+class Device : public vk::PhysicalDevice, public core::CommandCallerManager
 {
 public:
-    static constexpr auto CMD_DEV_PROPERTY_NAME = "eng.hard.dev_prop";
-
     Device(vk::PhysicalDevice& a_myself);
     HOLY_TRINITY_ONLY_MOVE(Device);
+
+    void registrateCommand();
 
     VK_CONVERTER(vk::PhysicalDevice);
 

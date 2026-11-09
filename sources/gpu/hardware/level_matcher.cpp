@@ -1,5 +1,6 @@
 #include "level_matcher.hpp"
 
+#include "kernel/framework/command/registrate_command.hpp"
 #include <vulkan/vulkan.hpp>
 
 #include <mutex>
@@ -9,10 +10,8 @@
 
 gpu::hard::LevelMatcher::LevelMatcher()
 {
-    registrateBaseCommand(
-        "vulkan msglvl", "Manage Vulkan message-level rules (clear | default).",
-        "", [](core::Command& a_command, LevelMatcher& a_self)
-        { a_self.msgLevelsCommand(a_command); });
+    REGISTRATE_COMMAND(msgLevelsCommand, "vulkan msglvl",
+                       "Manage Vulkan message-level rules.", "clear | default");
 }
 
 core::LogLevel

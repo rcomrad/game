@@ -43,7 +43,6 @@ DBModule::getConnectionPool(const std::string& a_name)
 void
 DBModule::dbAddCred(core::Command& a_command)
 {
-    // TODO: THROW/ASSERT
     a_command.noVars().argCount(Credentials::COUNT);
 
     Credentials cred(a_command.arguments);
@@ -55,8 +54,8 @@ DBModule::dbAddCred(core::Command& a_command)
 void
 DBModule::dbDump(core::Command& a_command)
 {
-    // TODO: THROW/ASSERT
     a_command.noVars();
+
     auto& pool = getConnectionPool("postgres");
     auto conn  = pool.get();
     auto& exec = MassExecutor::getInstance();

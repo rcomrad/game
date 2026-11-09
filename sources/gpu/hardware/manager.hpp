@@ -1,8 +1,9 @@
 #pragma once
 
+#include "kernel/framework/command/command_caller.hpp"
 #include "kernel/framework/command/include_me.hpp"
+#include "kernel/utility/macroses/holy_trinity.hpp"
 
-#include <cstddef>
 #include <deque>
 
 #include "device.hpp"
@@ -11,15 +12,11 @@
 namespace gpu::hard
 {
 
-class Manager : public core::CommandCaller<Manager>
+class Manager : public core::CommandCallerManager
 {
 public:
     Manager();
-    Manager(Manager&& a_other) noexcept;
-    Manager& operator=(Manager&& a_other) noexcept;
-
-    Manager(const Manager&)            = delete;
-    Manager& operator=(const Manager&) = delete;
+    HOLY_TRINITY_ONLY_MOVE(Manager);
 
     Instance& getInstance();
     Device& getDevice();
@@ -27,10 +24,7 @@ public:
 private:
     Instance m_instance;
     std::deque<Device> m_devices;
-    std::size_t m_selected_device = 0;
-
-    void registrateCommands();
-    void updateSelectedDeviceCommand();
+    int m_selected_device;
 
     void printDeviceInfo(core::Command& a_command);
     void setDevice(core::Command& a_command);

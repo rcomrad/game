@@ -12,7 +12,7 @@
 namespace gpu::hard
 {
 
-class LevelMatcher : public core::CommandCaller<LevelMatcher>
+class LevelMatcher : public core::CommandCallerManager
 {
 public:
     LevelMatcher();

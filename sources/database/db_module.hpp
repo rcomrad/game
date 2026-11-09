@@ -10,7 +10,7 @@
 namespace database
 {
 
-class DBModule : public core::Module, public core::CommandCaller
+class DBModule : public core::Module, public core::CommandCallerManager
 {
 public:
     DBModule();

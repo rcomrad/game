@@ -1,5 +1,6 @@
 #include "device.hpp"
 
+#include "kernel/framework/command/registrate_command.hpp"
 #include "kernel/framework/logger/basic/include_me.hpp"
 
 //------------------------------------------------------------------
@@ -8,6 +9,15 @@
 gpu::hard::Device::Device(vk::PhysicalDevice& a_myself)
     : vk::PhysicalDevice(a_myself)
 {
+}
+
+void
+gpu::hard::Device::registrateCommand()
+{
+    REGISTRATE_COMMAND(printFamilyProperty,
+                       "eng hard devprop"
+                       "Prints properties of selected graphics device.",
+                       "");
 }
 
 //------------------------------------------------------------------
@@ -45,10 +55,7 @@ gpu::hard::Device::getMemoryTypeIndex(type::MemoryTypeBits a_type_filter,
 void
 gpu::hard::Device::printFamilyProperty(core::Command& a_command)
 {
-    if (!a_command.noVars().noArgs())
-    {
-        return;
-    }
+    a_command.noVars().noArgs();
 
     std::string result;
     // TODO: table
