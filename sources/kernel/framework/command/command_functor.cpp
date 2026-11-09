@@ -39,6 +39,7 @@ core::CommandFunctor::execResultIsError() const noexcept
     bool result = true;
     if (m_result_buffer.get() != nullptr)
     {
+        // TODO: strange condition
         result = m_result_buffer[1] == 'E';
     }
     return result;

@@ -28,8 +28,6 @@ public:
         vk::MemoryPropertyFlags a_properties);
 
 private:
-    friend class Manager;
-
     void printFamilyProperty(core::Command& a_command);
 };
 

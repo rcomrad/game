@@ -9,12 +9,11 @@
 core::Command&
 core::Command::noArgs() noexcept
 {
-    if (m_check_result && arguments.size())
+    if (arguments.size())
     {
-        m_check_result = false;
-        LOG_ERROR("Command '%s' does not accept any arguments "
-                  "(received '%s' argument).",
-                  value, *arguments.begin());
+        THROW("Command '%s' does not accept any arguments "
+              "(received '%s' argument).",
+              value, *arguments.begin());
     }
     return *this;
 }
@@ -22,12 +21,11 @@ core::Command::noArgs() noexcept
 core::Command&
 core::Command::noVars() noexcept
 {
-    if (m_check_result && variables.size())
+    if (variables.size())
     {
-        m_check_result = false;
-        LOG_ERROR("Command '%s' does not accept any variables "
-                  "(received '%s'='%s' variable).",
-                  value, variables.begin()->first, variables.begin()->second);
+        THROW("Command '%s' does not accept any variables "
+              "(received '%s'='%s' variable).",
+              value, variables.begin()->first, variables.begin()->second);
     }
     return *this;
 }
@@ -37,10 +35,9 @@ core::Command::noVars() noexcept
 core::Command&
 core::Command::hasArgs() noexcept
 {
-    if (m_check_result && arguments.empty())
+    if (arguments.empty())
     {
-        m_check_result = false;
-        LOG_ERROR("The '%s' command requires arguments.", value)
+        THROW("The '%s' command requires arguments.", value)
     }
     return *this;
 }
@@ -48,10 +45,9 @@ core::Command::hasArgs() noexcept
 core::Command&
 core::Command::hasVars() noexcept
 {
-    if (m_check_result && variables.empty())
+    if (variables.empty())
     {
-        m_check_result = false;
-        LOG_ERROR("The '%s' command requires variables.", value)
+        THROW("The '%s' command requires variables.", value)
     }
     return *this;
 }
@@ -61,13 +57,12 @@ core::Command::hasVars() noexcept
 core::Command&
 core::Command::argMinCount(int a_size) noexcept
 {
-    if (m_check_result && arguments.size() < a_size)
+    if (arguments.size() < a_size)
     {
-        m_check_result = false;
-        LOG_ERROR("The number of arguments for '%s' command is incorrect. "
-                  "The expected number of arguments is at least %d, "
-                  "the actual number of arguments is %lu.",
-                  value, a_size, arguments.size());
+        THROW("The number of arguments for '%s' command is incorrect. "
+              "The expected number of arguments is at least %d, "
+              "the actual number of arguments is %lu.",
+              value, a_size, arguments.size());
     }
     return *this;
 }
@@ -75,13 +70,12 @@ core::Command::argMinCount(int a_size) noexcept
 core::Command&
 core::Command::varMinCount(int a_size) noexcept
 {
-    if (m_check_result && variables.size() < a_size)
+    if (variables.size() < a_size)
     {
-        m_check_result = false;
-        LOG_ERROR("The number of arguments for '%s' command is incorrect. "
-                  "The expected number of arguments is at least %d, "
-                  "the actual number of arguments is %lu.",
-                  value, a_size, variables.size());
+        THROW("The number of arguments for '%s' command is incorrect. "
+              "The expected number of arguments is at least %d, "
+              "the actual number of arguments is %lu.",
+              value, a_size, variables.size());
     }
     return *this;
 }
@@ -98,13 +92,12 @@ core::Command::argCount(int a_size) noexcept
 core::Command&
 core::Command::varCount(int a_size) noexcept
 {
-    if (m_check_result && variables.size() != a_size)
+    if (variables.size() != a_size)
     {
-        m_check_result = false;
-        LOG_ERROR("The number of variables for '%s' command is incorrect. "
-                  "The expected number of variables is %d, "
-                  "the actual number of variables is %lu.",
-                  value, a_size, variables.size());
+        THROW("The number of variables for '%s' command is incorrect. "
+              "The expected number of variables is %d, "
+              "the actual number of variables is %lu.",
+              value, a_size, variables.size());
     }
     return *this;
 }
@@ -112,7 +105,7 @@ core::Command::varCount(int a_size) noexcept
 core::Command&
 core::Command::argCount(const std::set<int>& a_sizes) noexcept
 {
-    if (m_check_result && !a_sizes.count(arguments.size()))
+    if (!a_sizes.count(arguments.size()))
     {
         std::string expect;
         for (auto i : a_sizes)
@@ -123,11 +116,11 @@ core::Command::argCount(const std::set<int>& a_sizes) noexcept
             }
             expect += std::to_string(i);
         }
-        m_check_result = false;
-        LOG_ERROR("The number of arguments for '%s' command is incorrect. "
-                  "The expected number of arguments is %s, "
-                  "the actual number of arguments is %lu.",
-                  value, expect, arguments.size());
+
+        THROW("The number of arguments for '%s' command is incorrect. "
+              "The expected number of arguments is %s, "
+              "the actual number of arguments is %lu.",
+              value, expect, arguments.size());
     }
     return *this;
 }
@@ -164,29 +157,19 @@ core::Command::getArgumentAsNumberBase(int a_arg_num,
         }
         catch (const std::exception& e)
         {
-            LOG_ERROR("Unable to parse '%s' number, exception '%s'.",
-                      arguments[a_arg_num], e.what());
-            m_check_result = false;
+            THROW("Unable to parse '%s' number, exception '%s'.",
+                  arguments[a_arg_num], e.what());
         }
 
         if (a_max_check_flag && result >= a_max_val)
         {
-            LOG_ERROR("Too large argument number."
-                      "Expected no more than %lu, got %lu",
-                      a_max_val, result);
-            m_check_result = false;
+            THROW("Too large argument number."
+                  "Expected no more than %lu, got %lu",
+                  a_max_val, result);
         }
     }
 
     return result;
-}
-
-//------------------------------------------------------------------------------
-
-core::Command::
-operator bool() const noexcept
-{
-    return m_check_result;
 }
 
 //------------------------------------------------------------------------------

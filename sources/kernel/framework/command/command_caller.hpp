@@ -94,7 +94,7 @@ protected:
     void registrateBaseCommand(const char* a_name,
                                const char* a_description,
                                const char* a_args,
-                               Instance* a_instance,
+                               void* a_instance,
                                Function&& a_func)
     {
         if (CommandHandler::getGlobal().registrateCommand(
@@ -107,19 +107,9 @@ protected:
         }
     }
 
-    void updateCommandInstance(std::string_view a_name, void* a_instance)
-    {
-        CommandHandler::getGlobal().updateCommandInstance(a_name, a_instance);
-    }
-
 private:
-    struct CommandRecord
-    {
-        std::string name;
-        bool follows_owner;
-    };
-
-    std::vector<CommandRecord> m_commands;
+    std::vector<std::string> m_commands;
+    bool m_moved_out;
 
     bool hasCommand(std::string_view a_name) const noexcept
     {
