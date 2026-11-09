@@ -13,17 +13,15 @@ REG_MODULE(module_name, DBModule);
 
 DBModule::DBModule() : core::Module(module_name)
 {
-    registrateBaseCommand(
-        "db_add_cred", "Creates a module with the specified name.",
-        "[module_name]...", [](core::Command& a_command, DBModule& a_self)
-        { a_self.dbAddCred(a_command); });
-    KERNEL.listenCommand("db_add_cred",
+    REGISTRATE_COMMAND(dbAddCred, "db addcred",
+                       "Creates a module with the specified name.",
+                       "[module_name]...");
+    REGISTRATE_COMMAND(dbDump, "db dump", "Dump database content",
+                       "[tablename], ...");
+
+    KERNEL.listenCommand("db addcred",
                          core::StateStorage::StateType::RESET_ARGS |
                              core::StateStorage::StateType::RESET_VARS);
-    registrateBaseCommand("db_dump", "Dump database content",
-                          "[tablename], ...",
-                          [](core::Command& a_command, DBModule& a_self)
-                          { a_self.dbDump(a_command); });
 }
 
 void
