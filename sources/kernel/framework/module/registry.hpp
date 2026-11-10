@@ -17,7 +17,7 @@
 namespace core
 {
 
-class ModuleRegistry : public CommandCaller<ModuleRegistry>, public TablePrinter
+class ModuleRegistry : public CommandCallerManager, public TablePrinter
 {
 public:
     ModuleRegistry() noexcept;

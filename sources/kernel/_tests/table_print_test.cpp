@@ -1,4 +1,5 @@
 #include "kernel/framework/command/handler.hpp"
+#include "kernel/framework/command/registrate_command.hpp"
 #include "kernel/framework/logger/include_me.hpp"
 #include "kernel/tester/commands_fixture.hpp"
 
@@ -320,27 +321,25 @@ TEST_F(UTablePrinter, command_handler_help)
 
     TestCommandHandler handler;
     auto empty_handler = [](core::Command&, void*) {};
-    handler.registrateCommand(
-        "___internal_test",
+    REGISTRATE_COMMAND(
+        empty_handler, "___internal_test",
         "This command is used in unit tests. Don't use it. It's meaningless.",
-        "", nullptr, empty_handler);
-    handler.registrateCommand("help",
-                              "Displays a list of all available commands.", "",
-                              nullptr, empty_handler);
-    handler.registrateCommand(
-        "var_set", "Assign a value to the specified variable.",
-        "variable_name=variable_value...", nullptr, empty_handler);
-    handler.registrateCommand(
-        "var_show",
+        "");
+    REGISTRATE_COMMAND(empty_handler, "help",
+                       "Displays a list of all available commands.", "", );
+    REGISTRATE_COMMAND(empty_handler, "var_set",
+                       "Assign a value to the specified variable.",
+                       "variable_name=variable_value...");
+    REGISTRATE_COMMAND(
+        empty_handler, "var_show",
         "Print the current value for the specified variable. If no "
         "name is specified, all variables will be selected.",
-        "[variable_name]...", nullptr, empty_handler);
-    handler.registrateCommand(
-        "var_help",
-        "Print the possible values of the variables. "
-        "If the variable names are not specified, "
-        "print all the variable and their possible values.",
-        "[variable_name]...", nullptr, empty_handler);
+        "[variable_name]...");
+    REGISTRATE_COMMAND(empty_handler, "var_help",
+                       "Print the possible values of the variables. "
+                       "If the variable names are not specified, "
+                       "print all the variable and their possible values.",
+                       "[variable_name]...");
 
     auto result = handler.buildTable();
 

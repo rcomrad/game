@@ -1,6 +1,7 @@
 #include "storage.hpp"
 
 #include "kernel/framework/command/include_me.hpp"
+#include "kernel/framework/command/registrate_command.hpp"
 #include "kernel/framework/command/state_storage.hpp"
 #include "kernel/framework/core/kernel.hpp"
 #include "kernel/framework/logger/include_me.hpp"
@@ -73,27 +74,21 @@ void
 core::VariableStorage::init()
 {
     // TODO: -f
-    registrateBaseCommand("var_set",
-                          "Assign a value to the specified variable.",
-                          "variable_name=variable_value...",
-                          [](core::Command& a_command, VariableStorage& a_self)
-                          { a_self.setCommandHandler(a_command); });
-    registrateBaseCommand(
-        "var_show",
+    REGISTRATE_COMMAND(setCommandHandler, "var set",
+                       "Assign a value to the specified variable.",
+                       "variable_name=variable_value...");
+    REGISTRATE_COMMAND(
+        showVarCommandHandler, "var show",
         "Print the current value for the specified variable. If no "
         "name is specified, all variables will be selected.",
-        "[variable_name]...",
-        [](core::Command& a_command, VariableStorage& a_self)
-        { a_self.showVarCommandHandler(a_command); });
-    registrateBaseCommand("var_help",
-                          "Print the possible values of the variables. "
-                          "If the variable names are not specified, "
-                          "print all the variable and their possible values.",
-                          "[variable_name]...",
-                          [](core::Command& a_command, VariableStorage& a_self)
-                          { a_self.varHelpCommandHandler(a_command); });
+        "[variable_name]...");
+    REGISTRATE_COMMAND(varHelpCommandHandler, "var help",
+                       "Print the possible values of the variables. "
+                       "If the variable names are not specified, "
+                       "print all the variable and their possible values.",
+                       "[variable_name]...");
 
-    KERNEL.listenCommand("var_set", StateStorage::StateType::MERGE_VARS |
+    KERNEL.listenCommand("var set", StateStorage::StateType::MERGE_VARS |
                                         StateStorage::StateType::MERGE_ARGS);
 }
 

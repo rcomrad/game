@@ -2,6 +2,7 @@
 
 //--------------------------------------------------------------------------------
 
+#include "kernel/framework/command/registrate_command.hpp"
 #include "kernel/framework/command/state_storage.hpp"
 #include "kernel/framework/core/kernel.hpp"
 #include "kernel/framework/logger/include_me.hpp"
@@ -19,28 +20,22 @@ core::ModuleRegistry::ModuleRegistry() noexcept : m_alive_count(0)
 void
 core::ModuleRegistry::init()
 {
-    registrateBaseCommand(
-        "mod_add", "Creates a module with the specified name.",
-        "[module_name]...", [](core::Command& a_command, ModuleRegistry& a_self)
-        { a_self.modAdd(a_command); });
-    registrateBaseCommand(
-        "mod_list",
+    REGISTRATE_COMMAND(modAdd, "mod add",
+                       "Creates a module with the specified name.",
+                       "[module_name]...");
+    REGISTRATE_COMMAND(
+        modList, "mod list",
         "Displays a list of all available modules and their current status.",
-        "", [](core::Command& a_command, ModuleRegistry& a_self)
-        { a_self.modList(a_command); });
-    registrateBaseCommand(
-        "mod_info", "Displays the state history for the specified module.",
-        "module_name", [](core::Command& a_command, ModuleRegistry& a_self)
-        { a_self.modInfo(a_command); });
-    registrateBaseCommand("mod_all", "Displays all registered modules.", "",
-                          [](core::Command& a_command, ModuleRegistry& a_self)
-                          { a_self.modAll(a_command); });
-    registrateBaseCommand(
-        "mod_active_count", "Displays the number of currently active modules.",
-        "", [](core::Command& a_command, ModuleRegistry& a_self)
-        { a_self.modActiveCount(a_command); });
+        "");
+    REGISTRATE_COMMAND(modInfo, "mod info",
+                       "Displays the state history for the specified module.",
+                       "module_name");
+    REGISTRATE_COMMAND(modAll, "mod all", "Displays all registered modules.",
+                       "");
+    REGISTRATE_COMMAND(modActiveCount, "mod activecnt",
+                       "Displays the number of currently active modules.", "");
 
-    KERNEL.listenCommand("mod_add", StateStorage::StateType::MERGE_ARGS);
+    KERNEL.listenCommand("mod add", StateStorage::StateType::MERGE_ARGS);
 }
 
 //--------------------------------------------------------------------------------
