@@ -1,0 +1,12 @@
+---
+base_packages:
+  - git
+  - gitk
+  - curl
+  - wget
+  - nano
+  - tree
+  - htop
+  - unzip
+  - zip
+  - tar

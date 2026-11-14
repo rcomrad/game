@@ -1,7 +1,9 @@
 ---
 - name: Install basic developer utilities
   hosts: development
-  become: true
+  become: false
   gather_facts: true
   roles:
-    - base
+    - role: preflight
+      tags: always
+    - role: base

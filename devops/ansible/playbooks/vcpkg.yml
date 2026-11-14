@@ -1,0 +1,9 @@
+---
+- name: Install vcpkg and selected libraries
+  hosts: development
+  become: false
+  gather_facts: true
+  roles:
+    - role: preflight
+      tags: always
+    - role: vcpkg

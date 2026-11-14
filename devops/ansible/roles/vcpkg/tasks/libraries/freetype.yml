@@ -1,20 +1,8 @@
 ---
-- name: Check installed vcpkg ports for freetype
-  ansible.builtin.command:
-    argv:
-      - "{{ vcpkg_dir }}/vcpkg"
-      - list
-  register: vcpkg_installed_freetype
-  changed_when: false
-  when: vcpkg_libraries.freetype | bool
-
 - name: Install freetype with vcpkg
   ansible.builtin.command:
-    argv:
-      - "{{ vcpkg_dir }}/vcpkg"
-      - install
-      - "freetype:{{ vcpkg_triplet }}"
+    cmd: "vcpkg install freetype:{{ vcpkg_triplet }}"
     chdir: "{{ vcpkg_dir }}"
   when:
     - vcpkg_libraries.freetype | bool
-    - 'not (vcpkg_installed_freetype.stdout is search("(?m)^freetype:" ~ vcpkg_triplet ~ "\s"))'
+    - 'not (vcpkg_installed.stdout is search("(?m)^freetype:" ~ vcpkg_triplet ~ "\\s"))'

@@ -1,8 +1,11 @@
 ---
 - name: Configure developer workstation
   hosts: development
-  become: true
+  become: false
   gather_facts: true
   roles:
-    - base
-    - cpp
+    - role: preflight
+      tags: always
+    - role: base
+    - role: cpp
+    - role: vcpkg

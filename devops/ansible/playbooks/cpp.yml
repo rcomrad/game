@@ -1,7 +1,9 @@
 ---
 - name: Install C++ toolchain
   hosts: development
-  become: true
+  become: false
   gather_facts: true
   roles:
-    - cpp
+    - role: preflight
+      tags: always
+    - role: cpp

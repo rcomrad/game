@@ -1,0 +1,10 @@
+---
+- name: Remove old project-managed GCC installations
+  hosts: development
+  become: false
+  gather_facts: true
+  roles:
+    - role: preflight
+      tags: always
+    - role: cpp
+      tasks_from: cleanup

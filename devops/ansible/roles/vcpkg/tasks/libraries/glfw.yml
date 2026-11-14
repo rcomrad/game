@@ -1,5 +1,6 @@
 ---
-- name: Install GLFW Linux system dependencies
+
+- name: Install Linux GLFW build dependencies
   become: true
   ansible.builtin.apt:
     name:
@@ -15,22 +16,10 @@
     state: present
   when: vcpkg_libraries.glfw | bool
 
-- name: Check installed vcpkg ports for glfw
+- name: Install glfw3 with vcpkg
   ansible.builtin.command:
-    argv:
-      - "{{ vcpkg_dir }}/vcpkg"
-      - list
-  register: vcpkg_installed_glfw
-  changed_when: false
-  when: vcpkg_libraries.glfw | bool
-
-- name: Install glfw with vcpkg
-  ansible.builtin.command:
-    argv:
-      - "{{ vcpkg_dir }}/vcpkg"
-      - install
-      - "glfw3:{{ vcpkg_triplet }}"
+    cmd: "vcpkg install glfw3:{{ vcpkg_triplet }}"
     chdir: "{{ vcpkg_dir }}"
   when:
     - vcpkg_libraries.glfw | bool
-    - 'not (vcpkg_installed_glfw.stdout is search("(?m)^glfw3:" ~ vcpkg_triplet ~ "\s"))'
+    - 'not (vcpkg_installed.stdout is search("(?m)^glfw3:" ~ vcpkg_triplet ~ "\\s"))'

@@ -1,14 +1,13 @@
 ---
-- name: Check local user and vcpkg settings
+- name: Ensure vcpkg is installed as regular user
   ansible.builtin.assert:
     that:
-      - lookup('ansible.builtin.env', 'USER') != 'root'
+      - ansible_facts['user_id'] != 'root'
       - vcpkg_dir is match('^/')
-      - vcpkg_triplet is match('^[a-z0-9-]+$')
-    fail_msg: 'Run as a regular local user and set vcpkg vars in group_vars.'
+    fail_msg: 'Run locally as a regular user and configure vcpkg_dir.'
   tags: always
 
-- name: Install vcpkg build prerequisites
+- name: Install vcpkg prerequisites
   become: true
   ansible.builtin.apt:
     name:
@@ -27,7 +26,7 @@
     cache_valid_time: 3600
   tags: always
 
-- name: Clone or update vcpkg in home directory
+- name: Checkout vcpkg for the current user
   ansible.builtin.git:
     repo: https://github.com/microsoft/vcpkg.git
     dest: "{{ vcpkg_dir }}"
@@ -36,37 +35,67 @@
   register: vcpkg_checkout
   tags: always
 
-- name: Check bootstrapped vcpkg executable
+- name: Inspect vcpkg executable
   ansible.builtin.stat:
     path: "{{ vcpkg_dir }}/vcpkg"
   register: vcpkg_binary
   tags: always
 
-- name: Bootstrap vcpkg after checkout changes or on first install
+- name: Bootstrap vcpkg when needed
   ansible.builtin.command:
-    argv:
-      - "{{ vcpkg_dir }}/bootstrap-vcpkg.sh"
-      - '-disableMetrics'
+    cmd: ./bootstrap-vcpkg.sh -disableMetrics
     chdir: "{{ vcpkg_dir }}"
   when: vcpkg_checkout.changed or not vcpkg_binary.stat.exists
   tags: always
 
-- name: Install freetype
+- name: Inspect global vcpkg command
+  ansible.builtin.stat:
+    path: /usr/local/bin/vcpkg
+    follow: false
+  register: vcpkg_global_command
+  tags: always
+
+- name: Refuse to replace an existing non-symlink vcpkg executable
+  ansible.builtin.assert:
+    that:
+      - not vcpkg_global_command.stat.exists or (vcpkg_global_command.stat.islnk | default(false))
+    fail_msg: '/usr/local/bin/vcpkg already exists as a regular file.'
+  tags: always
+
+- name: Register vcpkg system command
+  become: true
+  ansible.builtin.file:
+    src: "{{ vcpkg_dir }}/vcpkg"
+    dest: /usr/local/bin/vcpkg
+    state: link
+    force: true
+    follow: false
+  tags: always
+
+- name: Check installed vcpkg packages exactly once
+  ansible.builtin.command:
+    cmd: vcpkg list
+    chdir: "{{ vcpkg_dir }}"
+  register: vcpkg_installed
+  changed_when: false
+  tags: always
+
+- name: Install Freetype
   ansible.builtin.import_tasks: libraries/freetype.yml
   tags: vcpkg_freetype
 
-- name: Install glfw
+- name: Install GLFW
   ansible.builtin.import_tasks: libraries/glfw.yml
   tags: vcpkg_glfw
 
-- name: Install glm
+- name: Install GLM
   ansible.builtin.import_tasks: libraries/glm.yml
   tags: vcpkg_glm
 
-- name: Install gtest
+- name: Install GTest
   ansible.builtin.import_tasks: libraries/gtest.yml
   tags: vcpkg_gtest
 
-- name: Install vulkan
+- name: Install Vulkan
   ansible.builtin.import_tasks: libraries/vulkan.yml
   tags: vcpkg_vulkan
