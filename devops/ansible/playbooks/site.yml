@@ -1,0 +1,8 @@
+---
+- name: Configure developer workstation
+  hosts: development
+  become: true
+  gather_facts: true
+  roles:
+    - base
+    - cpp

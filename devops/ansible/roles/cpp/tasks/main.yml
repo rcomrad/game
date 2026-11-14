@@ -1,0 +1,70 @@
+---
+- name: Require a Debian-like Linux distribution
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] == 'Debian'
+      - gcc_version is match('^[0-9]+\.[0-9]+\.[0-9]+$')
+      - gcc_build_jobs | int >= 1
+    fail_msg: "Only Debian/Ubuntu and GCC versions in X.Y.Z format are supported."
+
+- name: Install CMake and compiler dependencies (needing sudo)
+  become: true
+  ansible.builtin.apt:
+    name: "{{ cpp_build_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create the GCC workspace in the user's home
+  ansible.builtin.file:
+    path: "{{ gcc_dir }}"
+    state: directory
+    mode: '0755'
+
+- name: Download the GCC archive
+  ansible.builtin.get_url:
+    url: "https://ftp.gnu.org/gnu/gcc/gcc-{{ gcc_version }}/gcc-{{ gcc_version }}.tar.xz"
+    dest: "{{ gcc_dir }}/gcc-{{ gcc_version }}.tar.xz"
+    mode: '0644'
+    timeout: 120
+
+- name: Extract GCC
+  ansible.builtin.unarchive:
+    src: "{{ gcc_dir }}/gcc-{{ gcc_version }}.tar.xz"
+    dest: "{{ gcc_dir }}"
+    remote_src: true
+    creates: "{{ gcc_dir }}/gcc-{{ gcc_version }}/configure"
+
+- name: Create build subdirectory
+  ansible.builtin.file:
+    path: "{{ gcc_dir }}/build"
+    state: directory
+    mode: '0755'
+
+- name: Configure GCC
+  ansible.builtin.command:
+    argv:
+      - "{{ gcc_dir }}/gcc-{{ gcc_version }}/configure"
+      - "--prefix={{ gcc_dir }}"
+      - --disable-multilib
+      - --enable-languages=c,c++
+    chdir: "{{ gcc_dir }}/build"
+    creates: "{{ gcc_dir }}/build/Makefile"
+
+- name: Build and install GCC into the same workspace without sudo
+  ansible.builtin.shell: "make -j {{ gcc_build_jobs | int }} && make install"
+  args:
+    chdir: "{{ gcc_dir }}/build"
+    creates: "{{ gcc_dir }}/bin/g++"
+
+- name: Activate custom GCC
+  become: true
+  ansible.builtin.file:
+    src: "{{ gcc_prefix }}/bin/{{ item }}"
+    dest: "/usr/local/bin/{{ item }}"
+    state: link
+    force: true
+    follow: false
+  loop:
+    - gcc
+    - g++
