@@ -1,0 +1,20 @@
+---
+- name: Check installed vcpkg ports for gtest
+  ansible.builtin.command:
+    argv:
+      - "{{ vcpkg_dir }}/vcpkg"
+      - list
+  register: vcpkg_installed_gtest
+  changed_when: false
+  when: vcpkg_libraries.gtest | bool
+
+- name: Install gtest with vcpkg
+  ansible.builtin.command:
+    argv:
+      - "{{ vcpkg_dir }}/vcpkg"
+      - install
+      - "gtest:{{ vcpkg_triplet }}"
+    chdir: "{{ vcpkg_dir }}"
+  when:
+    - vcpkg_libraries.gtest | bool
+    - 'not (vcpkg_installed_gtest.stdout is search("(?m)^gtest:" ~ vcpkg_triplet ~ "\s"))'
