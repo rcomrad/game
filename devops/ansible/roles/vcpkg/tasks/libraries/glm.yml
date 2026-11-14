@@ -4,5 +4,5 @@
     cmd: "vcpkg install glm:{{ vcpkg_triplet }}"
     chdir: "{{ vcpkg_dir }}"
   when:
-    - vcpkg_libraries.glm | bool
+    - vcpkg_libraries.glm
     - 'not (vcpkg_installed.stdout is search("(?m)^glm:" ~ vcpkg_triplet ~ "\\s"))'

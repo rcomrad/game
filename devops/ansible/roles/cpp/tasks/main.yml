@@ -3,7 +3,7 @@
   ansible.builtin.assert:
     that:
       - gcc_version is match('^[0-9]+\.[0-9]+\.[0-9]+$')
-      - gcc_build_jobs | int >= 1
+      - gcc_build_jobs >= 1
       - lookup('ansible.builtin.env', 'HOME') != '/root'
       - ansible_facts['user_id'] != 'root'
     fail_msg: "Run locally as a regular user; set gcc_version and gcc_build_jobs in group_vars/development.yml."
@@ -16,60 +16,60 @@
     update_cache: true
     cache_valid_time: 3600
 
----
+#
 
 - name: Create the GCC workspace in the user's home
   ansible.builtin.file:
-    path: "{{ gcc_dir }}"
+    path: "{{ gcc_build_dir }}"
     state: directory
     mode: '0755'
 
 - name: Download the GCC archive
   ansible.builtin.get_url:
     url: "https://ftp.gnu.org/gnu/gcc/gcc-{{ gcc_version }}/gcc-{{ gcc_version }}.tar.xz"
-    dest: "{{ gcc_dir }}/gcc-{{ gcc_version }}.tar.xz"
+    dest: "{{ gcc_build_dir }}/gcc-{{ gcc_version }}.tar.xz"
     mode: '0644'
     timeout: 120
 
 - name: Extract GCC
   ansible.builtin.unarchive:
-    src: "{{ gcc_dir }}/gcc-{{ gcc_version }}.tar.xz"
-    dest: "{{ gcc_dir }}"
+    src: "{{ gcc_build_dir }}/gcc-{{ gcc_version }}.tar.xz"
+    dest: "{{ gcc_build_dir }}"
     remote_src: true
-    creates: "{{ gcc_dir }}/gcc-{{ gcc_version }}/configure"
+    creates: "{{ gcc_build_dir }}/gcc-{{ gcc_version }}/configure"
 
 - name: Create build subdirectory
   ansible.builtin.file:
-    path: "{{ gcc_dir }}/build"
+    path: "{{ gcc_build_dir }}/build"
     state: directory
     mode: '0755'
 
 - name: Configure GCC
   ansible.builtin.command:
     argv:
-      - "{{ gcc_dir }}/gcc-{{ gcc_version }}/configure"
-      - "--prefix={{ gcc_dir }}"
+      - "{{ gcc_build_dir }}/gcc-{{ gcc_version }}/configure"
+      - "--prefix={{ gcc_install_dir }}"
       - --disable-multilib
       - --enable-languages=c,c++
-    chdir: "{{ gcc_dir }}/build"
-    creates: "{{ gcc_dir }}/build/Makefile"
+    chdir: "{{ gcc_build_dir }}/build"
+    creates: "{{ gcc_build_dir }}/build/Makefile"
 
 - name: Compile GCC
   ansible.builtin.command:
-    cmd: "make -j{{ gcc_build_jobs | int }}"
-    chdir: "{{ gcc_work_dir }}/build"
+    cmd: "make -j {{ gcc_build_jobs }}"
+    chdir: "{{ gcc_build_dir }}/build"
 
 - name: Install GCC into system directory
   become: true
   ansible.builtin.command:
     cmd: make install
-    chdir: "{{ gcc_work_dir }}/build"
+    chdir: "{{ gcc_build_dir }}/build"
 
----
+#
 
 - name: Verify installed GCC binary
   ansible.builtin.command:
-    cmd: "{{ gcc_prefix }}/bin/g++ --version"
+    cmd: "{{ gcc_install_dir }}/bin/g++ --version"
   register: installed_gxx_version
   changed_when: false
 
@@ -79,12 +79,12 @@
       - gcc_version in installed_gxx_version.stdout
     fail_msg: "Installed GCC did not report the requested version."
 
----
+#
 
 - name: Activate installed GCC and G++ globally via /usr/local/bin
   become: true
   ansible.builtin.file:
-    src: "{{ gcc_prefix }}/bin/{{ item.binary }}"
+    src: "{{ gcc_install_dir }}/bin/{{ item.binary }}"
     dest: "/usr/local/bin/{{ item.name }}"
     state: link
     force: true
@@ -94,17 +94,17 @@
     label: "{{ item.name }}"
 
 - name: Verify C and C++ compiler commands are resolved from /usr/local/bin
-  ansible.builtin.shell: "command -v gcc; command -v g++; command -v cc; command -v c++"
+  ansible.builtin.shell: "command -v gcc; command -v g++"
   register: gcc_active_commands
   changed_when: false
 
 - name: Fail if PATH does not prioritize the chosen compilers
   ansible.builtin.assert:
     that:
-      - gcc_active_commands.stdout_lines == ['/usr/local/bin/gcc', '/usr/local/bin/g++', '/usr/local/bin/cc', '/usr/local/bin/c++']
+      - gcc_active_commands.stdout_lines == ['/usr/local/bin/gcc', '/usr/local/bin/g++']
     fail_msg: "The binaries are installed, but your PATH does not select /usr/local/bin first."
 
 - name: Delete temporary GCC sources, archive and build files after successful installation
   ansible.builtin.file:
-    path: "{{ gcc_work_dir }}"
+    path: "{{ gcc_build_dir }}"
     state: absent

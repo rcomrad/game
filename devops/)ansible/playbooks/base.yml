@@ -1,7 +1,0 @@
----
-- name: Install basic developer utilities
-  hosts: development
-  become: true
-  gather_facts: true
-  roles:
-    - base

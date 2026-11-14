@@ -13,13 +13,17 @@
       - libglu1-mesa-dev
       - xorg-dev
       - pkg-config
+      - autoconf
+      - autoconf-archive
+      - automake
+      - libtool
     state: present
-  when: vcpkg_libraries.glfw | bool
+  when: vcpkg_libraries.glfw
 
 - name: Install glfw3 with vcpkg
   ansible.builtin.command:
     cmd: "vcpkg install glfw3:{{ vcpkg_triplet }}"
     chdir: "{{ vcpkg_dir }}"
   when:
-    - vcpkg_libraries.glfw | bool
+    - vcpkg_libraries.glfw
     - 'not (vcpkg_installed.stdout is search("(?m)^glfw3:" ~ vcpkg_triplet ~ "\\s"))'
