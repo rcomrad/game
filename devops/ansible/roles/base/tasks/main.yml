@@ -6,3 +6,25 @@
     state: present
     update_cache: true
     cache_valid_time: 3600
+
+- name: Require a normal local account for passwordless sudo
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['user_id'] != 'root'
+    fail_msg: "Run this playbook as the account to be granted NOPASSWD sudo."
+
+- name: Grant passwordless sudo to the current account
+  become: true
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/90-ansible-nopasswd-{{ ansible_facts['user_uid'] }}"
+    content: "{{ ansible_facts['user_id'] }} ALL=(ALL:ALL) NOPASSWD: ALL\n"
+    owner: root
+    group: root
+    mode: '0440'
+    validate: '/usr/sbin/visudo -cf %s'
+
+- name: Remove legacy sudoers file created by the previous base role
+  become: true
+  ansible.builtin.file:
+    path: "/etc/sudoers.d/90-ansible-{{ ansible_facts['user_id'] }}"
+    state: absent

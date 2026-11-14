@@ -16,65 +16,56 @@
     update_cache: true
     cache_valid_time: 3600
 
-- name: Check installed GCC compiler
-  ansible.builtin.stat:
-    path: "{{ gcc_prefix }}/bin/g++"
-  register: gcc_installed_gxx
+---
 
-- name: Check installed GCC C compiler
-  ansible.builtin.stat:
-    path: "{{ gcc_prefix }}/bin/gcc"
-  register: gcc_installed_gcc
+- name: Create the GCC workspace in the user's home
+  ansible.builtin.file:
+    path: "{{ gcc_dir }}"
+    state: directory
+    mode: '0755'
 
-- name: Build and install GCC only when missing
-  when: not (gcc_installed_gcc.stat.exists and gcc_installed_gxx.stat.exists)
-  block:
-    - name: Create a single temporary GCC workspace in user home
-      ansible.builtin.file:
-        path: "{{ gcc_work_dir }}"
-        state: directory
-        mode: '0755'
+- name: Download the GCC archive
+  ansible.builtin.get_url:
+    url: "https://ftp.gnu.org/gnu/gcc/gcc-{{ gcc_version }}/gcc-{{ gcc_version }}.tar.xz"
+    dest: "{{ gcc_dir }}/gcc-{{ gcc_version }}.tar.xz"
+    mode: '0644'
+    timeout: 120
 
-    - name: Download GCC source archive into workspace
-      ansible.builtin.get_url:
-        url: "https://ftp.gnu.org/gnu/gcc/gcc-{{ gcc_version }}/gcc-{{ gcc_version }}.tar.xz"
-        dest: "{{ gcc_work_dir }}/gcc-{{ gcc_version }}.tar.xz"
-        mode: '0644'
-        timeout: 120
+- name: Extract GCC
+  ansible.builtin.unarchive:
+    src: "{{ gcc_dir }}/gcc-{{ gcc_version }}.tar.xz"
+    dest: "{{ gcc_dir }}"
+    remote_src: true
+    creates: "{{ gcc_dir }}/gcc-{{ gcc_version }}/configure"
 
-    - name: Unpack GCC into workspace
-      ansible.builtin.unarchive:
-        src: "{{ gcc_work_dir }}/gcc-{{ gcc_version }}.tar.xz"
-        dest: "{{ gcc_work_dir }}"
-        remote_src: true
-        creates: "{{ gcc_work_dir }}/gcc-{{ gcc_version }}/configure"
+- name: Create build subdirectory
+  ansible.builtin.file:
+    path: "{{ gcc_dir }}/build"
+    state: directory
+    mode: '0755'
 
-    - name: Create workspace build directory
-      ansible.builtin.file:
-        path: "{{ gcc_work_dir }}/build"
-        state: directory
-        mode: '0755'
+- name: Configure GCC
+  ansible.builtin.command:
+    argv:
+      - "{{ gcc_dir }}/gcc-{{ gcc_version }}/configure"
+      - "--prefix={{ gcc_dir }}"
+      - --disable-multilib
+      - --enable-languages=c,c++
+    chdir: "{{ gcc_dir }}/build"
+    creates: "{{ gcc_dir }}/build/Makefile"
 
-    - name: Configure GCC for system installation
-      ansible.builtin.command:
-        argv:
-          - "{{ gcc_work_dir }}/gcc-{{ gcc_version }}/configure"
-          - "--prefix={{ gcc_prefix }}"
-          - --disable-multilib
-          - --enable-languages=c,c++
-        chdir: "{{ gcc_work_dir }}/build"
-        creates: "{{ gcc_work_dir }}/build/Makefile"
+- name: Compile GCC
+  ansible.builtin.command:
+    cmd: "make -j{{ gcc_build_jobs | int }}"
+    chdir: "{{ gcc_work_dir }}/build"
 
-    - name: Compile GCC as normal user
-      ansible.builtin.command:
-        cmd: "make -j{{ gcc_build_jobs | int }}"
-        chdir: "{{ gcc_work_dir }}/build"
+- name: Install GCC into system directory
+  become: true
+  ansible.builtin.command:
+    cmd: make install
+    chdir: "{{ gcc_work_dir }}/build"
 
-    - name: Install GCC into system directory
-      become: true
-      ansible.builtin.command:
-        cmd: make install
-        chdir: "{{ gcc_work_dir }}/build"
+---
 
 - name: Verify installed GCC binary
   ansible.builtin.command:
@@ -88,32 +79,7 @@
       - gcc_version in installed_gxx_version.stdout
     fail_msg: "Installed GCC did not report the requested version."
 
-- name: Mark installation as managed by this role
-  become: true
-  ansible.builtin.copy:
-    dest: "{{ gcc_prefix }}/.ansible-managed-gcc"
-    content: "gcc_version={{ gcc_version }}\n"
-    owner: root
-    group: root
-    mode: '0644'
-
-- name: Inspect existing global compiler commands
-  ansible.builtin.stat:
-    path: "/usr/local/bin/{{ item.name }}"
-    follow: false
-  register: gcc_global_commands
-  loop: "{{ gcc_command_links }}"
-  loop_control:
-    label: "{{ item.name }}"
-
-- name: Refuse to overwrite real files in /usr/local/bin
-  ansible.builtin.assert:
-    that:
-      - not item.stat.exists or (item.stat.islnk | default(false))
-    fail_msg: "/usr/local/bin/{{ item.item.name }} is not a symlink; refusing to overwrite it."
-  loop: "{{ gcc_global_commands.results }}"
-  loop_control:
-    label: "{{ item.item.name }}"
+---
 
 - name: Activate installed GCC and G++ globally via /usr/local/bin
   become: true

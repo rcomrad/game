@@ -1,4 +1,6 @@
 ---
+gcc_version: "16.2.0"
+gcc_build_jobs: 8
 cpp_build_packages:
   - build-essential
   - gcc

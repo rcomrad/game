@@ -1,0 +1,10 @@
+---
+vcpkg_dir: "{{ lookup('ansible.builtin.env', 'HOME') }}/vcpkg"
+vcpkg_ref: master
+vcpkg_triplet: x64-linux
+vcpkg_libraries:
+  freetype: true
+  glfw: true
+  glm: true
+  gtest: true
+  vulkan: true

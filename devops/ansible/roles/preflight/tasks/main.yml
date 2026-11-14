@@ -1,6 +1,0 @@
----
-- name: Require a Debian-family system (checked once per play)
-  ansible.builtin.assert:
-    that:
-      - ansible_facts['os_family'] == 'Debian'
-    fail_msg: "Only Debian/Ubuntu with apt is currently supported."

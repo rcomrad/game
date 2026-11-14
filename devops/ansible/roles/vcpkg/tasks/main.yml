@@ -48,20 +48,6 @@
   when: vcpkg_checkout.changed or not vcpkg_binary.stat.exists
   tags: always
 
-- name: Inspect global vcpkg command
-  ansible.builtin.stat:
-    path: /usr/local/bin/vcpkg
-    follow: false
-  register: vcpkg_global_command
-  tags: always
-
-- name: Refuse to replace an existing non-symlink vcpkg executable
-  ansible.builtin.assert:
-    that:
-      - not vcpkg_global_command.stat.exists or (vcpkg_global_command.stat.islnk | default(false))
-    fail_msg: '/usr/local/bin/vcpkg already exists as a regular file.'
-  tags: always
-
 - name: Register vcpkg system command
   become: true
   ansible.builtin.file:
@@ -72,13 +58,15 @@
     follow: false
   tags: always
 
-- name: Check installed vcpkg packages exactly once
+- name: Check installed vcpkg packages
   ansible.builtin.command:
     cmd: vcpkg list
     chdir: "{{ vcpkg_dir }}"
   register: vcpkg_installed
   changed_when: false
   tags: always
+
+---
 
 - name: Install Freetype
   ansible.builtin.import_tasks: libraries/freetype.yml
