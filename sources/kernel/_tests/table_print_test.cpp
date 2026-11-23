@@ -323,10 +323,9 @@ TEST_F(UTablePrinter, command_handler_help)
     auto empty_handler = [](core::Command&, void*) {};
     REGISTRATE_COMMAND(
         empty_handler, "___internal_test",
-        "This command is used in unit tests. Don't use it. It's meaningless.",
-        "");
+        "This command is used in unit tests. Don't use it. It's meaningless.");
     REGISTRATE_COMMAND(empty_handler, "help",
-                       "Displays a list of all available commands.", "", );
+                       "Displays a list of all available commands.");
     REGISTRATE_COMMAND(empty_handler, "var_set",
                        "Assign a value to the specified variable.",
                        "variable_name=variable_value...");

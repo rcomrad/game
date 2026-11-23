@@ -1,5 +1,6 @@
 #include "storage.hpp"
 
+#include "kernel/framework/command/command.hpp"
 #include "kernel/framework/command/include_me.hpp"
 #include "kernel/framework/command/registrate_command.hpp"
 #include "kernel/framework/command/state_storage.hpp"

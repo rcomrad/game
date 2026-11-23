@@ -2,8 +2,12 @@
 
 //--------------------------------------------------------------------------------
 
+#include "kernel/framework/logger/table/table_printer.hpp"
+
 #include <functional>
 #include <string_view>
+
+#include "command.hpp"
 
 //--------------------------------------------------------------------------------
 

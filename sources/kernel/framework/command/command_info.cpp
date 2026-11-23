@@ -1,10 +1,4 @@
-#pragma once
-
-//--------------------------------------------------------------------------------
-
-#include "column_info.hpp"
-
-//--------------------------------------------------------------------------------
+#include "command_info.hpp"
 
 core::CommandInfo::CommandInfo(std::string_view a_name,
                                std::string_view a_desc,
@@ -20,7 +14,7 @@ core::CommandInfo::CommandInfo(std::string_view a_name,
 }
 
 void
-core::CommandHandler::CommandInfo::print() const
+core::CommandInfo::print() const
 {
     auto& arg_cell =
         addCell(args).alignmentLeft().addPrefix("Args: ").setDefault(
@@ -30,5 +24,3 @@ core::CommandHandler::CommandInfo::print() const
     addSubline();
     noHead();
 }
-
-//--------------------------------------------------------------------------------

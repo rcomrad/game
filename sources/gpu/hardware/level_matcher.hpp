@@ -19,7 +19,7 @@ public:
 
     core::LogLevel getLevel(
         vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,
-        const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData) const;
+        vk::DebugUtilsMessengerCallbackDataEXT const* a_callback_data) const;
 
 private:
     mutable RWLockBase m_mutex;

@@ -27,11 +27,11 @@ private:
 
     MsgPrinter m_msg_printer;
 
-    static VKAPI_ATTR VkBool32 VKAPI_CALL
-    debugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT a_severity,
-                  VkDebugUtilsMessageTypeFlagsEXT a_type,
-                  const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
-                  void* pUserData);
+    static VKAPI_ATTR vk::Bool32 VKAPI_CALL
+    debugCallback(vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,
+                  vk::DebugUtilsMessageTypeFlagsEXT a_type,
+                  const vk::DebugUtilsMessengerCallbackDataEXT* a_callback_data,
+                  void* a_user_data) noexcept;
 
     vk::DebugUtilsMessengerCreateInfoEXT generateCreateInfo() noexcept;
 };

@@ -3,18 +3,20 @@
 namespace core
 {
 
+class Command;
+
 class CommandCallerManager
 {
 public:
-    CommandCallerManager(CommandCaller const&)            = delete;
-    CommandCallerManager& operator=(CommandCaller const&) = delete;
-
-    CommandCallerManager(CommandCaller&& a_other);
-    CommandCallerManager& operator=(CommandCaller&& a_other);
-
+    CommandCallerManager() = default;
     ~CommandCallerManager();
 
-} // namespace core
+    CommandCallerManager(CommandCallerManager const&)            = delete;
+    CommandCallerManager& operator=(CommandCallerManager const&) = delete;
+
+    CommandCallerManager(CommandCallerManager&& a_other);
+    CommandCallerManager& operator=(CommandCallerManager&& a_other);
+};
 
 } // namespace core
 

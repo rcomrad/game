@@ -3,6 +3,7 @@
 //--------------------------------------------------------------------------------
 
 #include "kernel/framework/logger/include_me.hpp"
+#include "kernel/framework/logger/table/table_printer.hpp"
 #include "kernel/utility/synchronization/rw_lock.hpp"
 
 #include <functional>
@@ -12,8 +13,8 @@
 #include <string_view>
 #include <unordered_set>
 
-#include "column_info.hpp"
 #include "command.hpp"
+#include "command_info.hpp"
 #include "input_buffer.hpp"
 
 //--------------------------------------------------------------------------------
@@ -30,7 +31,7 @@ public:
     void unlistenCommandBuffer(InputBuffer* a_buffer);
 
     void registrateCommand(CommandInfo&& a_info);
-    void unregistrateCommand(void* a_instance);
+    void unregistrateCommands(void* a_instance);
     void rebindCommand(void* a_from, void* a_to);
 
 protected:

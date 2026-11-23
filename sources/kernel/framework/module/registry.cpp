@@ -2,6 +2,7 @@
 
 //--------------------------------------------------------------------------------
 
+#include "kernel/framework/command/command.hpp"
 #include "kernel/framework/command/registrate_command.hpp"
 #include "kernel/framework/command/state_storage.hpp"
 #include "kernel/framework/core/kernel.hpp"
@@ -25,15 +26,13 @@ core::ModuleRegistry::init()
                        "[module_name]...");
     REGISTRATE_COMMAND(
         modList, "mod list",
-        "Displays a list of all available modules and their current status.",
-        "");
+        "Displays a list of all available modules and their current status.");
     REGISTRATE_COMMAND(modInfo, "mod info",
                        "Displays the state history for the specified module.",
                        "module_name");
-    REGISTRATE_COMMAND(modAll, "mod all", "Displays all registered modules.",
-                       "");
+    REGISTRATE_COMMAND(modAll, "mod all", "Displays all registered modules.");
     REGISTRATE_COMMAND(modActiveCount, "mod activecnt",
-                       "Displays the number of currently active modules.", "");
+                       "Displays the number of currently active modules.");
 
     KERNEL.listenCommand("mod add", StateStorage::StateType::MERGE_ARGS);
 }

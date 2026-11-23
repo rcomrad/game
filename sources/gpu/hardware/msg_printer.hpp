@@ -13,15 +13,16 @@ namespace gpu::hard
 class MsgPrinter
 {
 public:
-    void print(VkDebugUtilsMessageSeverityFlagBitsEXT const a_severity,
-               VkDebugUtilsMessageTypeFlagsEXT const a_type,
-               VkDebugUtilsMessengerCallbackDataEXT const* pCallbackData) const;
+    void print(
+        vk::DebugUtilsMessageSeverityFlagBitsEXT const a_severity,
+        vk::DebugUtilsMessageTypeFlagsEXT const a_type,
+        vk::DebugUtilsMessengerCallbackDataEXT const* a_callback_data) const;
 
 private:
     LevelMatcher m_lvl_matcher;
 
     static std::string getMsgType(
-        vk::DebugUtilsMessageTypeFlagBitsEXT const a_type);
+        vk::DebugUtilsMessageTypeFlagsEXT const a_type);
     static void writeLog(core::LogLevel const a_level,
                          std::string const& a_message);
 };

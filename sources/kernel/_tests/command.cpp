@@ -1,3 +1,4 @@
+#include "kernel/framework/command/command_caller.hpp"
 #include "kernel/framework/command/include_me.hpp"
 #include "kernel/framework/core/kernel.hpp"
 #include "kernel/framework/logger/include_me.hpp"
@@ -34,9 +35,7 @@ struct CommandTarget
     }
 };
 
-// Registers commands the way production owners do: the lambda receives the
-// owner instance and CommandCaller handles move rebinding and deregistration.
-class CommandOwner : public core::CommandCaller<CommandOwner>
+class CommandOwner : public core::CommandCallerManager
 {
 public:
     CommandOwner() = default;

@@ -2,10 +2,12 @@
 
 //--------------------------------------------------------------------------------
 
+#include "kernel/framework/command/registrate_command.hpp"
 #include "kernel/framework/core/kernel.hpp"
 #include "kernel/framework/logger/include_me.hpp"
 #include "kernel/utility/string/slicer.hpp"
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 
@@ -20,15 +22,11 @@ core::CommandHandler::CommandHandler()
 void
 core::CommandHandler::init()
 {
-    registrateCommand(
-        "help", "Displays a list of all available commands.", "", this,
-        [](Command& a_command, void* a_instance)
-        { static_cast<CommandHandler*>(a_instance)->help(a_command); });
-    registrateCommand(
-        "___internal_test",
-        "This command is used in unit tests. Don't use it. It's meaningless.",
-        "", this, [](Command& a_command, void* a_instance)
-        { static_cast<CommandHandler*>(a_instance)->test(a_command); });
+    REGISTRATE_COMMAND(help, "help",
+                       "Displays a list of all available commands.");
+    REGISTRATE_COMMAND(
+        test, "___internal_test",
+        "This command is used in unit tests. Don't use it. It's meaningless.");
 }
 
 //--------------------------------------------------------------------------------
@@ -54,7 +52,7 @@ core::CommandHandler::registrateCommand(CommandInfo&& a_info)
 {
     std::unique_lock const lock(m_info_mutex);
 
-    std::string name = a_info.name;
+    std::string name(a_info.name);
     if (m_command_info.count(name))
     {
         THROW("Command %s already exist", name);
@@ -65,16 +63,16 @@ core::CommandHandler::registrateCommand(CommandInfo&& a_info)
 }
 
 void
-core::CommandHandler::unregistrateCommand(void* a_instance)
+core::CommandHandler::unregistrateCommands(void* a_instance)
 {
     std::unique_lock const lock(m_info_mutex);
 
-    for (auto it = map.begin(); it != map.end();)
+    for (auto it = m_command_info.begin(); it != m_command_info.end();)
     {
         if (it->second.instance == a_instance)
         {
             partialCommandsHandler(it->first, false);
-            it = map.erase(it);
+            it = m_command_info.erase(it);
         }
         else
         {
@@ -83,7 +81,7 @@ core::CommandHandler::unregistrateCommand(void* a_instance)
     }
 }
 
-bool
+void
 core::CommandHandler::rebindCommand(void* a_from, void* a_to)
 {
     std::unique_lock const lock(m_info_mutex);
@@ -108,7 +106,7 @@ core::CommandHandler::partialCommandsHandler(std::string_view a_name,
         return;
     }
 
-    std::range::reverse(parts);
+    std::ranges::reverse(parts);
     std::string subcommand;
     do
     {

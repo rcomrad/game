@@ -62,10 +62,9 @@ private:
                 break;
         }
 
-        VkDebugUtilsMessengerCallbackDataEXT data{};
-        data.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CALLBACK_DATA_EXT;
-        data.pMessageIdName = a_message_id_name.data();
-        data.pMessage       = "test message";
+        vk::DebugUtilsMessengerCallbackDataEXT data;
+        data.setPMessageIdName(a_message_id_name.data())
+            .setPMessage("test message");
 
         EXPECT_EQ(m_matcher.getLevel(a_severity, &data), output_level)
             << a_message_id_name;

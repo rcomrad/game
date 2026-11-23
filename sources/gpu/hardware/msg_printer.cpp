@@ -9,23 +9,22 @@ namespace gpu::hard
 
 void
 MsgPrinter::print(
-    VkDebugUtilsMessageSeverityFlagBitsEXT const a_severity,
-    VkDebugUtilsMessageTypeFlagsEXT const a_type,
-    VkDebugUtilsMessengerCallbackDataEXT const* pCallbackData) const
+    vk::DebugUtilsMessageSeverityFlagBitsEXT const a_severity,
+    vk::DebugUtilsMessageTypeFlagsEXT const a_type,
+    vk::DebugUtilsMessengerCallbackDataEXT const* a_callback_data) const
 {
-    auto const severity =
-        static_cast<vk::DebugUtilsMessageSeverityFlagBitsEXT>(a_severity);
-    auto const type = static_cast<vk::DebugUtilsMessageTypeFlagBitsEXT>(a_type);
-    auto const msg  = std::format("Vulkan {} log: {}", getMsgType(type),
-                                  pCallbackData->pMessage);
-    writeLog(m_lvl_matcher.getLevel(severity, pCallbackData), msg);
+    auto const msg = std::format("Vulkan {} log: {}", getMsgType(a_type),
+                                 a_callback_data->pMessage);
+    writeLog(m_lvl_matcher.getLevel(a_severity, a_callback_data), msg);
 }
 
 std::string
-MsgPrinter::getMsgType(vk::DebugUtilsMessageTypeFlagBitsEXT const a_type)
+MsgPrinter::getMsgType(vk::DebugUtilsMessageTypeFlagsEXT const a_type)
 {
     using std::string_literals::operator""s;
-    switch (a_type)
+
+    switch (static_cast<vk::DebugUtilsMessageTypeFlagBitsEXT>(
+        static_cast<VkFlags>(a_type)))
     {
         case vk::DebugUtilsMessageTypeFlagBitsEXT::eGeneral:
             return "general";

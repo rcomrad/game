@@ -14,10 +14,8 @@ gpu::hard::Device::Device(vk::PhysicalDevice& a_myself)
 void
 gpu::hard::Device::registrateCommand()
 {
-    REGISTRATE_COMMAND(printFamilyProperty,
-                       "eng hard devprop"
-                       "Prints properties of selected graphics device.",
-                       "");
+    REGISTRATE_COMMAND(printFamilyProperty, "eng hard devprop",
+                       "Prints properties of selected graphics device.");
 }
 
 //------------------------------------------------------------------

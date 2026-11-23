@@ -7,7 +7,7 @@
 //------------------------------------------------------------------------------
 
 core::Command&
-core::Command::noArgs() noexcept
+core::Command::noArgs()
 {
     if (arguments.size())
     {
@@ -19,7 +19,7 @@ core::Command::noArgs() noexcept
 }
 
 core::Command&
-core::Command::noVars() noexcept
+core::Command::noVars()
 {
     if (variables.size())
     {
@@ -33,7 +33,7 @@ core::Command::noVars() noexcept
 //------------------------------------------------------------------------------
 
 core::Command&
-core::Command::hasArgs() noexcept
+core::Command::hasArgs()
 {
     if (arguments.empty())
     {
@@ -43,7 +43,7 @@ core::Command::hasArgs() noexcept
 }
 
 core::Command&
-core::Command::hasVars() noexcept
+core::Command::hasVars()
 {
     if (variables.empty())
     {
@@ -55,7 +55,7 @@ core::Command::hasVars() noexcept
 //------------------------------------------------------------------------------
 
 core::Command&
-core::Command::argMinCount(int a_size) noexcept
+core::Command::argMinCount(int a_size)
 {
     if (arguments.size() < a_size)
     {
@@ -68,7 +68,7 @@ core::Command::argMinCount(int a_size) noexcept
 }
 
 core::Command&
-core::Command::varMinCount(int a_size) noexcept
+core::Command::varMinCount(int a_size)
 {
     if (variables.size() < a_size)
     {
@@ -83,14 +83,14 @@ core::Command::varMinCount(int a_size) noexcept
 //------------------------------------------------------------------------------
 
 core::Command&
-core::Command::argCount(int a_size) noexcept
+core::Command::argCount(int a_size)
 {
     std::set<int> args_cnt{a_size};
     return argCount(args_cnt);
 }
 
 core::Command&
-core::Command::varCount(int a_size) noexcept
+core::Command::varCount(int a_size)
 {
     if (variables.size() != a_size)
     {
@@ -103,7 +103,7 @@ core::Command::varCount(int a_size) noexcept
 }
 
 core::Command&
-core::Command::argCount(const std::set<int>& a_sizes) noexcept
+core::Command::argCount(const std::set<int>& a_sizes)
 {
     if (!a_sizes.count(arguments.size()))
     {
@@ -128,13 +128,13 @@ core::Command::argCount(const std::set<int>& a_sizes) noexcept
 //------------------------------------------------------------------------------
 
 int
-core::Command::getArgumentAsNumber(int a_arg_num) noexcept
+core::Command::getArgumentAsNumber(int a_arg_num)
 {
     return getArgumentAsNumberBase(a_arg_num, 0, false);
 }
 
 int
-core::Command::getArgumentAsNumber(int a_arg_num, int a_max_val) noexcept
+core::Command::getArgumentAsNumber(int a_arg_num, int a_max_val)
 {
     return getArgumentAsNumberBase(a_arg_num, a_max_val, true);
 }
@@ -142,31 +142,28 @@ core::Command::getArgumentAsNumber(int a_arg_num, int a_max_val) noexcept
 int
 core::Command::getArgumentAsNumberBase(int a_arg_num,
                                        int a_max_val,
-                                       bool a_max_check_flag) noexcept
+                                       bool a_max_check_flag)
 {
     int result = 0;
     argMinCount(a_arg_num);
 
-    if (m_check_result)
+    try
     {
-        try
-        {
-            // TODO: remove string
-            // TODO: stoi not check everything
-            result = std::stoi(std::string(arguments[a_arg_num]));
-        }
-        catch (const std::exception& e)
-        {
-            THROW("Unable to parse '%s' number, exception '%s'.",
-                  arguments[a_arg_num], e.what());
-        }
+        // TODO: remove string
+        // TODO: stoi not check everything
+        result = std::stoi(std::string(arguments[a_arg_num]));
+    }
+    catch (const std::exception& e)
+    {
+        THROW("Unable to parse '%s' number, exception '%s'.",
+              arguments[a_arg_num], e.what());
+    }
 
-        if (a_max_check_flag && result >= a_max_val)
-        {
-            THROW("Too large argument number."
-                  "Expected no more than %lu, got %lu",
-                  a_max_val, result);
-        }
+    if (a_max_check_flag && result >= a_max_val)
+    {
+        THROW("Too large argument number."
+              "Expected no more than %lu, got %lu",
+              a_max_val, result);
     }
 
     return result;

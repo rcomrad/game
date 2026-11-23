@@ -63,21 +63,22 @@ DebugCallback::generateCreateInfo() noexcept
     return info;
 }
 
-VKAPI_ATTR VkBool32 VKAPI_CALL
+VKAPI_ATTR vk::Bool32 VKAPI_CALL
 DebugCallback::debugCallback(
-    VkDebugUtilsMessageSeverityFlagBitsEXT a_severity,
-    VkDebugUtilsMessageTypeFlagsEXT a_type,
-    const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
-    void* pUserData)
+    vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,
+    vk::DebugUtilsMessageTypeFlagsEXT a_type,
+    const vk::DebugUtilsMessengerCallbackDataEXT* a_callback_data,
+    void* a_user_data) noexcept
 {
-    auto* callback = static_cast<DebugCallback*>(pUserData);
+    auto* callback = static_cast<DebugCallback*>(a_user_data);
     if (callback != nullptr)
     {
-        callback->m_msg_printer.print(a_severity, a_type, pCallbackData);
+        callback->m_msg_printer.print(a_severity, a_type, a_callback_data);
     }
     else
     {
-        THROW("No debug callback!");
+        LOG_ERROR("No debug callback!");
+        std::terminate();
     }
 
     return VK_FALSE; // The calling function should not be aborted

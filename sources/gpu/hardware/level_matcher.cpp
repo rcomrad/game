@@ -17,17 +17,17 @@ gpu::hard::LevelMatcher::LevelMatcher()
 core::LogLevel
 gpu::hard::LevelMatcher::getLevel(
     vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,
-    const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData) const
+    vk::DebugUtilsMessengerCallbackDataEXT const* a_callback_data) const
 {
     std::shared_lock<RWLockBase> const lock(m_mutex);
 
     static std::unordered_set<std::string> specific_rules = {
         "Loader Message", "BestPractices-specialuse-extension",
         "VALIDATION-SETTINGS", "WARNING-GPU-Assisted-Validation"};
-    auto cnt = specific_rules.count(pCallbackData->pMessageIdName);
-    if (specific_rules.count(pCallbackData->pMessageIdName))
+    auto cnt = specific_rules.count(a_callback_data->pMessageIdName);
+    if (specific_rules.count(a_callback_data->pMessageIdName))
     {
-        std::string_view const message = pCallbackData->pMessage;
+        std::string_view const message = a_callback_data->pMessage;
         for (auto const& [text, lvl] : m_text_rules)
         {
             if (std::string_view::npos != message.find(text))
@@ -37,7 +37,7 @@ gpu::hard::LevelMatcher::getLevel(
         }
     }
 
-    auto const it = m_name_rules.find(pCallbackData->pMessageIdName);
+    auto const it = m_name_rules.find(a_callback_data->pMessageIdName);
     if (m_name_rules.end() == it)
     {
         if (a_severity == vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning)
@@ -148,10 +148,7 @@ gpu::hard::LevelMatcher::addDefaultMessageLevels()
 void
 gpu::hard::LevelMatcher::msgLevelsCommand(core::Command& a_command)
 {
-    if (!a_command.argCount(1).noVars())
-    {
-        return;
-    }
+    a_command.argCount(1).noVars();
 
     std::string const& action = a_command.arguments[0];
     if (action == "clear")
