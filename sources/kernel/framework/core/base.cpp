@@ -7,14 +7,14 @@
 
 core::Base::Base()
 {
-    VariableStorage::init();
-    CommandHandler::init();
+    // VariableStorage::init();
+    // CommandHandler::init();
 
     // core::Logger::redirectDefault("main");
 
     m_is_running_var_num = addBoolVariable("is_running", true);
 
-    ModuleRegistry::init();
+    // ModuleRegistry::init();
 
     // TODO: make it pretty
     // move to run() - add new command buffer type

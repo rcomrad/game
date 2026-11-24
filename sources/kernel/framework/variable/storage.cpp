@@ -69,11 +69,6 @@ core::VariableStorage::addVariableInfoTamplate(
 // TODO: m_variables allocation settings
 core::VariableStorage::VariableStorage() : m_var_cnt(0), m_variables(100)
 {
-}
-
-void
-core::VariableStorage::init()
-{
     // TODO: -f
     REGISTRATE_COMMAND(setCommandHandler, "var set",
                        "Assign a value to the specified variable.",
@@ -92,6 +87,28 @@ core::VariableStorage::init()
     KERNEL.listenCommand("var set", StateStorage::StateType::MERGE_VARS |
                                         StateStorage::StateType::MERGE_ARGS);
 }
+
+// void
+// core::VariableStorage::init()
+// {
+//     // TODO: -f
+//     REGISTRATE_COMMAND(setCommandHandler, "var set",
+//                        "Assign a value to the specified variable.",
+//                        "variable_name=variable_value...");
+//     REGISTRATE_COMMAND(
+//         showVarCommandHandler, "var show",
+//         "Print the current value for the specified variable. If no "
+//         "name is specified, all variables will be selected.",
+//         "[variable_name]...");
+//     REGISTRATE_COMMAND(varHelpCommandHandler, "var help",
+//                        "Print the possible values of the variables. "
+//                        "If the variable names are not specified, "
+//                        "print all the variable and their possible values.",
+//                        "[variable_name]...");
+
+//     KERNEL.listenCommand("var set", StateStorage::StateType::MERGE_VARS |
+//                                         StateStorage::StateType::MERGE_ARGS);
+// }
 
 //--------------------------------------------------------------------------------
 

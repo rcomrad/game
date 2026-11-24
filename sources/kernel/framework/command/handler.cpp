@@ -17,17 +17,23 @@
 
 core::CommandHandler::CommandHandler()
 {
-}
-
-void
-core::CommandHandler::init()
-{
     REGISTRATE_COMMAND(help, "help",
                        "Displays a list of all available commands.");
     REGISTRATE_COMMAND(
         test, "___internal_test",
         "This command is used in unit tests. Don't use it. It's meaningless.");
 }
+
+// void
+// core::CommandHandler::init()
+// {
+//     REGISTRATE_COMMAND(help, "help",
+//                        "Displays a list of all available commands.");
+//     REGISTRATE_COMMAND(
+//         test, "___internal_test",
+//         "This command is used in unit tests. Don't use it. It's
+//         meaningless.");
+// }
 
 //--------------------------------------------------------------------------------
 
@@ -112,18 +118,20 @@ core::CommandHandler::partialCommandsHandler(std::string_view a_name,
     {
         subcommand += std::move(parts.back());
         parts.pop_back();
-        if (bool(m_partial_commands.count(subcommand)) != a_insert_or_erase)
-        {
-            THROW("Subcommand %s can't be %s!", subcommand,
-                  a_insert_or_erase ? "places" : "erased");
-        }
         if (a_insert_or_erase)
         {
-            m_partial_commands.insert(subcommand);
+            ++m_partial_commands[subcommand];
         }
         else
         {
-            m_partial_commands.erase(subcommand);
+            if (m_partial_commands.count(subcommand) == 0)
+            {
+                THROW("Subcommand %s can't be erased!", subcommand);
+            }
+            if (!(--m_partial_commands[subcommand]))
+            {
+                m_partial_commands.erase(subcommand);
+            }
         }
     } while (!parts.empty());
 }
@@ -151,15 +159,16 @@ core::CommandHandler::execIfAvailable() const
         return false;
     }
 
+    auto& cmd = *cmd_opt.value();
     try
     {
-        auto& cmd = *cmd_opt.value();
         TeeLogger tee(cmd.m_result_buffer);
         std::unique_lock const lock(m_info_mutex);
         processPartialCommand(cmd);
     }
     catch (...)
     {
+        cmd.callResultFunc();
     }
 
     return true;
@@ -171,6 +180,7 @@ core::CommandHandler::processPartialCommand(Command& a_command) const
     if (!m_partial_commands.count(a_command.value))
     {
         processCommand(a_command);
+        return;
     }
 
     if (a_command.arguments.empty())
@@ -203,8 +213,8 @@ core::CommandHandler::processCommand(Command& a_command) const
     {
         LOG_INFO("      command '%s' applied successfully", a_command.value);
         KERNEL.storeCommand(a_command);
-        a_command.callResultFunc();
     }
+    a_command.callResultFunc();
 }
 
 //--------------------------------------------------------------------------------

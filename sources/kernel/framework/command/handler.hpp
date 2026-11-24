@@ -35,7 +35,7 @@ public:
     void rebindCommand(void* a_from, void* a_to);
 
 protected:
-    void init();
+    // void init();
     bool execIfAvailable() const;
 
 private:
@@ -45,7 +45,7 @@ private:
     std::unordered_set<InputBuffer*> m_inp_buffers;
 
     std::map<std::string, CommandInfo> m_command_info;
-    std::unordered_set<std::string> m_partial_commands;
+    std::unordered_map<std::string, int> m_partial_commands;
 
     void processPartialCommand(Command& a_command) const;
     void processCommand(Command& a_command) const;

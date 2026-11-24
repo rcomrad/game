@@ -12,8 +12,6 @@
 namespace core
 {
 
-class TablePrinter;
-
 template <typename T>
 concept NumericOrString = std::integral<T> || std::floating_point<T> ||
                           std::convertible_to<T, std::string_view>;
@@ -28,6 +26,8 @@ class TablePrinter
 public:
     std::unique_ptr<char[]> buildTable() const;
     virtual void print() const = 0;
+
+    virtual ~TablePrinter() = default;
 
     ColumnInfo& getKeyInfo() const;
 

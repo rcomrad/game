@@ -16,11 +16,6 @@
 
 core::ModuleRegistry::ModuleRegistry() noexcept : m_alive_count(0)
 {
-}
-
-void
-core::ModuleRegistry::init()
-{
     REGISTRATE_COMMAND(modAdd, "mod add",
                        "Creates a module with the specified name.",
                        "[module_name]...");
@@ -36,6 +31,25 @@ core::ModuleRegistry::init()
 
     KERNEL.listenCommand("mod add", StateStorage::StateType::MERGE_ARGS);
 }
+
+// void
+// core::ModuleRegistry::init()
+// {
+//     REGISTRATE_COMMAND(modAdd, "mod add",
+//                        "Creates a module with the specified name.",
+//                        "[module_name]...");
+//     REGISTRATE_COMMAND(
+//         modList, "mod list",
+//         "Displays a list of all available modules and their current status.");
+//     REGISTRATE_COMMAND(modInfo, "mod info",
+//                        "Displays the state history for the specified module.",
+//                        "module_name");
+//     REGISTRATE_COMMAND(modAll, "mod all", "Displays all registered modules.");
+//     REGISTRATE_COMMAND(modActiveCount, "mod activecnt",
+//                        "Displays the number of currently active modules.");
+
+//     KERNEL.listenCommand("mod add", StateStorage::StateType::MERGE_ARGS);
+// }
 
 //--------------------------------------------------------------------------------
 

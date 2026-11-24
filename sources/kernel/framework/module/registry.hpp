@@ -39,7 +39,7 @@ public:
     void startModule(const std::string& a_name);
 
 protected:
-    void init();
+    // void init();
     bool makeModulesTick();
     void terminateModules();
 

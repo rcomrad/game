@@ -292,16 +292,16 @@ TEST_F(UTablePrinter, complex_table)
     EXPECT_STREQ(answer.data(), result.get());
 }
 
-class TestCommandHandler : public core::CommandHandler
+class UTablePrinterWithHandler : public UTablePrinter,
+                                 public core::CommandHandler
 {
 public:
-    auto buildTable()
+    void emptyHandler(core::Command&)
     {
-        return core::CommandHandler::buildTable();
     }
 };
 
-TEST_F(UTablePrinter, command_handler_help)
+TEST_F(UTablePrinterWithHandler, command_handler_help)
 {
     // clang-format off
     std::string answer =
@@ -319,33 +319,31 @@ TEST_F(UTablePrinter, command_handler_help)
         "           |                                                                                                                                         \n";
     // clang-format on
 
-    TestCommandHandler handler;
-    auto empty_handler = [](core::Command&, void*) {};
     REGISTRATE_COMMAND(
-        empty_handler, "___internal_test",
+        emptyHandler, "___internal_test",
         "This command is used in unit tests. Don't use it. It's meaningless.");
-    REGISTRATE_COMMAND(empty_handler, "help",
+    REGISTRATE_COMMAND(emptyHandler, "help",
                        "Displays a list of all available commands.");
-    REGISTRATE_COMMAND(empty_handler, "var_set",
+    REGISTRATE_COMMAND(emptyHandler, "var_set",
                        "Assign a value to the specified variable.",
                        "variable_name=variable_value...");
     REGISTRATE_COMMAND(
-        empty_handler, "var_show",
+        emptyHandler, "var_show",
         "Print the current value for the specified variable. If no "
         "name is specified, all variables will be selected.",
         "[variable_name]...");
-    REGISTRATE_COMMAND(empty_handler, "var_help",
+    REGISTRATE_COMMAND(emptyHandler, "var_help",
                        "Print the possible values of the variables. "
                        "If the variable names are not specified, "
                        "print all the variable and their possible values.",
                        "[variable_name]...");
 
-    auto result = handler.buildTable();
+    auto result = buildTable();
 
     ASSERT_NE(result.get(), nullptr);
     EXPECT_STREQ(answer.data(), result.get());
 
-    result = handler.buildTable();
+    result = buildTable();
     ASSERT_NE(result.get(), nullptr);
     EXPECT_STREQ(answer.data(), result.get());
 }

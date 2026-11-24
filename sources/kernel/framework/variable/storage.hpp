@@ -67,8 +67,8 @@ public:
     int addBoolVariable(const std::string& a_var_name, bool a_value);
     int addVariableInfo(bool a_value, const std::string& a_var_name);
 
-protected:
-    void init();
+// protected:
+//     void init();
 
 private:
     mutable std::mutex m_var_info_mutex;
