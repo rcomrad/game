@@ -133,6 +133,7 @@ core::CommandHandler::partialCommandsHandler(std::string_view a_name,
                 m_partial_commands.erase(subcommand);
             }
         }
+        subcommand.push_back(' ');
     } while (!parts.empty());
 }
 
