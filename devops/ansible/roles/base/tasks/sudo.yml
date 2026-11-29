@@ -1,14 +1,4 @@
 ---
-- name: Install basic development packages
-  become: true
-  ansible.builtin.apt:
-    name: "{{ base_packages }}"
-    state: present
-    update_cache: true
-    cache_valid_time: 3600
-
-#
-
 - name: Require a normal local account for passwordless sudo
   ansible.builtin.assert:
     that:

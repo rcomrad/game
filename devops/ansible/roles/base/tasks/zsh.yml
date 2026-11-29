@@ -1,0 +1,35 @@
+---
+- name: Install zsh package
+  ansible.builtin.apt:
+    name: zsh
+    state: present
+
+- name: Get all users
+  # TODO: too many users, select only "real" one - done
+  # TODO: make it pretty 
+  ansible.builtin.shell: 'getent passwd | awk -F: ''($3 >= 1000 || $1 == "root") && $1 != "nobody" {print $1}'''
+  register: user_list
+
+- name: Install Oh My Zsh
+  become: yes
+  become_user: "{{ item }}"
+  ansible.builtin.shell: |
+    sh -c "$(curl -fsSL https://raw.github.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+  loop: "{{ user_list.stdout_lines }}"
+  ignore_errors: yes # TODO: Already present
+
+- name: Change default shell to zsh
+  ansible.builtin.user:
+    name: "{{ item }}"
+    shell: /bin/zsh
+  loop: "{{ user_list.stdout_lines }}"
+  ignore_errors: yes # TODO: Already done?
+
+- name: Create default .zshrc file
+  copy:
+    src: .zshrc
+    dest: "{{ '/root/.zshrc' if item == 'root' else '/home/' + item + '/.zshrc' }}"
+    owner: "{{ item }}"
+    group: "{{ item }}"
+    mode: '0644'
+  loop: "{{ user_list.stdout_lines }}"

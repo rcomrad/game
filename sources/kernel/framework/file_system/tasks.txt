@@ -1,0 +1,19 @@
+We store addres_book_file.txt in app directory.
+This file contains paths alias values, like:
+```
+    bin_dir ./
+    app_dir (bin_dir)
+    data app_dir/data 
+```
+
+When we start application file_systeam module reads and parses this file.
+This file coded in my_format. Therethore we need to make its parser abstract
+and move it in file_systeam module.
+
+File systeam gives following interface:
+```
+    createFile<FileT>(alias)/(alias, file_name) - return object that handled specific file
+    createFileArray<FileT>(alias) - return array of objects that are handled files from specified directory
+```
+if alias doesn't exist we throw an error!
+
