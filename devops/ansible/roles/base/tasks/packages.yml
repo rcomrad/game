@@ -1,8 +1,24 @@
 ---
+- name: Update and upgrade system packages
+  become: true
+  ansible.builtin.apt:
+    update_cache: true
+    upgrade: safe
+
 - name: Install basic development packages
   become: true
   ansible.builtin.apt:
-    name: "{{ base_packages }}"
+    name:
+      - git
+      - gitk
+      - curl
+      - wget
+      - nano
+      - tree
+      - htop
+      - tar
+      - zip
+      - unzip
     state: present
     update_cache: true
     cache_valid_time: 3600

@@ -1,35 +1,44 @@
 ---
-- name: Install zsh package
+- name: Install Zsh and Git
+  become: true
   ansible.builtin.apt:
-    name: zsh
+    name:
+      - zsh
+      - git
     state: present
 
-- name: Get all users
-  # TODO: too many users, select only "real" one - done
-  # TODO: make it pretty 
-  ansible.builtin.shell: 'getent passwd | awk -F: ''($3 >= 1000 || $1 == "root") && $1 != "nobody" {print $1}'''
-  register: user_list
-
 - name: Install Oh My Zsh
-  become: yes
-  become_user: "{{ item }}"
-  ansible.builtin.shell: |
-    sh -c "$(curl -fsSL https://raw.github.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-  loop: "{{ user_list.stdout_lines }}"
-  ignore_errors: yes # TODO: Already present
+  become: true
+  ansible.builtin.git:
+    repo: https://github.com/ohmyzsh/ohmyzsh.git
+    dest: /opt/oh-my-zsh
+    depth: 1
 
-- name: Change default shell to zsh
-  ansible.builtin.user:
-    name: "{{ item }}"
-    shell: /bin/zsh
-  loop: "{{ user_list.stdout_lines }}"
-  ignore_errors: yes # TODO: Already done?
+- name: Get users
+  ansible.builtin.getent:
+    database: passwd
+    service: files
 
-- name: Create default .zshrc file
-  copy:
-    src: .zshrc
-    dest: "{{ '/root/.zshrc' if item == 'root' else '/home/' + item + '/.zshrc' }}"
-    owner: "{{ item }}"
-    group: "{{ item }}"
-    mode: '0644'
-  loop: "{{ user_list.stdout_lines }}"
+- name: Configure Zsh for interactive users
+  become: true
+  vars:
+    users: "{{ ansible_facts.getent_passwd | dict2items }}"
+  when:
+    - item.key == 'root' or (item.value[1] | int >= 1000 and item.key != 'nobody')
+    - (item.value[5] | basename) not in ['nologin', 'false']
+  block:
+    - name: Install Zsh configuration
+      ansible.builtin.copy:
+        src: zshrc
+        dest: "{{ item.value[4] }}/.zshrc"
+        owner: "{{ item.key }}"
+        group: "{{ item.value[2] }}"
+        mode: '0644'
+        backup: true
+      loop: "{{ users }}"
+
+    - name: Set Zsh as default shell
+      ansible.builtin.user:
+        name: "{{ item.key }}"
+        shell: /bin/zsh
+      loop: "{{ users }}"
