@@ -1,0 +1,107 @@
+---
+- name: Install Harness dependencies
+  become: true
+  ansible.builtin.apt:
+    name:
+      - git
+      - curl
+      - ca-certificates
+      - xz-utils
+      - build-essential
+      - python3
+      - pkg-config
+      - musl-tools
+      - bubblewrap
+      - dbus-user-session
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Get Node.js releases
+  ansible.builtin.uri:
+    url: https://nodejs.org/dist/index.json
+  register: node_releases
+
+- name: Install Node.js and enable pnpm
+  become: true
+  vars:
+    node_version: "{{ node_releases.json | rejectattr('version', 'search', '-') | map(attribute='version') | first }}"
+  environment:
+    PATH: "{{ node_dir }}/bin:/usr/local/bin:/usr/bin:/bin"
+  block:
+    - name: Get installed Node.js version
+      ansible.builtin.command: "{{ node_dir }}/bin/node --version"
+      register: node_binary
+      changed_when: false
+      failed_when: false
+
+    - name: Install Node.js
+      when: node_binary.stdout | default('') != node_version
+      block:
+        - name: Download Node.js
+          ansible.builtin.get_url:
+            url: "https://nodejs.org/dist/{{ node_version }}/node-{{ node_version }}-linux-x64.tar.xz"
+            checksum: "sha256:https://nodejs.org/dist/{{ node_version }}/SHASUMS256.txt"
+            dest: "{{ node_dir }}.tar.xz"
+            mode: '0644'
+
+        - name: Remove previous Node.js installation
+          ansible.builtin.file:
+            path: "{{ node_dir }}"
+            state: absent
+
+        - name: Create Node.js directory
+          ansible.builtin.file:
+            path: "{{ node_dir }}"
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+
+        - name: Extract Node.js
+          ansible.builtin.unarchive:
+            src: "{{ node_dir }}.tar.xz"
+            dest: "{{ node_dir }}"
+            remote_src: true
+            extra_opts:
+              - --strip-components=1
+            owner: root
+            group: root
+
+      always:
+        - name: Remove Node.js archive
+          ansible.builtin.file:
+            path: "{{ node_dir }}.tar.xz"
+            state: absent
+
+    - name: Install Corepack
+      ansible.builtin.command:
+        cmd: "{{ node_dir }}/bin/npm install --global --prefix {{ node_dir | quote }} corepack"
+        creates: "{{ node_dir }}/bin/corepack"
+
+    - name: Enable pnpm
+      ansible.builtin.command:
+        cmd: "{{ node_dir }}/bin/corepack enable pnpm"
+        creates: "{{ node_dir }}/bin/pnpm"
+
+    - name: Expose Node.js commands
+      ansible.builtin.file:
+        src: "{{ node_dir }}/bin/{{ item }}"
+        dest: "/usr/local/bin/{{ item }}"
+        state: link
+      loop:
+        - node
+        - npm
+        - npx
+        - corepack
+        - pnpm
+
+- name: Clone Harness
+  ansible.builtin.git:
+    repo: https://github.com/deepseek-ai/deepseek-harness.git
+    dest: "{{ harness_dir }}"
+    depth: 1
+    update: false
+
+- name: Build or update Harness
+  ansible.builtin.command: rdeepupdate

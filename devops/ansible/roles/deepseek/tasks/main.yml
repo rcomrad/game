@@ -1,0 +1,9 @@
+---
+- ansible.builtin.import_tasks: update.yml
+  tags: update_script
+
+- ansible.builtin.import_tasks: install.yml
+  tags: install
+
+- ansible.builtin.import_tasks: service.yml
+  tags: service

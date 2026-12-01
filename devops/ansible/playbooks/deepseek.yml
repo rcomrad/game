@@ -1,0 +1,7 @@
+---
+- name: Install DeepSeek Harness
+  hosts: development
+  become: false
+  gather_facts: true
+  roles:
+    - role: deepseek

@@ -1,0 +1,14 @@
+[Unit]
+Description=DeepSeek Harness Web
+
+[Service]
+User={{ ansible_facts.user_id }}
+WorkingDirectory={{ harness_dir }}
+Environment="PATH={{ node_dir }}/bin:{{ ansible_facts.user_dir }}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+UnsetEnvironment=DISPLAY WAYLAND_DISPLAY
+ExecStart={{ node_dir }}/bin/pnpm dsh web --no-open --host 127.0.0.1 --port {{ harness_port }}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

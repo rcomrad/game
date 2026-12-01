@@ -1,4 +1,4 @@
 ---
 harness_dir: "{{ ansible_facts.user_dir }}/deepseek-harness"
 harness_port: 3080
-harness_node_version: '24.22.3'
+node_dir: /opt/node

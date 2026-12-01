@@ -35,6 +35,7 @@ ansible/
 ├── playbooks/
 │   ├── base.yml                    # Базовая настройка системы
 │   ├── cpp.yml                     # C++ инструментарий
+│   ├── deepseek.yml                # DeepSeek Harness
 │   └── vcpkg.yml                   # vcpkg и библиотеки
 └── roles/
     ├── base/                       
@@ -49,6 +50,17 @@ ansible/
     │   │   └── main.yml            # Версия GCC, пути, потоки сборки, зависимости
     │   └── tasks/
     │       └── main.yml          
+    ├── deepseek/
+    │   ├── defaults/
+    │   │   └── main.yml            # Путь Harness, порт и каталог Node.js
+    │   ├── tasks/
+    │   │   ├── main.yml
+    │   │   ├── update.yml          # Добавление команды rdeepupdate
+    │   │   ├── install.yml         # Node.js, pnpm, сборка Harness
+    │   │   └── service.yml         # Создание демона
+    │   └── templates/
+    │       ├── rdeepupdate.sh
+    │       └── deepseek.service.j2
     └── vcpkg/
         ├── defaults/
         │   └── main.yml            # Путь, Git ref, triplet, список библиотек
@@ -61,3 +73,14 @@ ansible/
                 ├── gtest.yml
                 └── vulkan.yml
 ```
+
+## DeepSeek Harness
+
+После установки открой в браузере Windows `http://localhost:3080`.
+Для авторизации получи ссылку с токеном в Ubuntu:
+
+```bash
+sudo journalctl -u deepseek -b -o cat --no-pager | grep -oE 'https?://[^[:space:]]+\?token=[^[:space:]]+' | tail -n 1
+```
+
+Вставь полученную ссылку в поле **Enter a login token or link** и нажми **Continue**. Повторная авторизация потребуется если браузер перестанет хранить действующую сессию.

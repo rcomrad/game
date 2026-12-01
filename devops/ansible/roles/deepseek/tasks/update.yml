@@ -1,0 +1,17 @@
+---
+- name: Install Harness update command
+  become: true
+  block:
+    - name: Copy rdeepupdate.sh
+      ansible.builtin.template:
+        src: rdeepupdate.sh
+        dest: /usr/local/bin/rdeepupdate.sh
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Create rdeepupdate command
+      ansible.builtin.file:
+        src: /usr/local/bin/rdeepupdate.sh
+        dest: /usr/local/bin/rdeepupdate
+        state: link

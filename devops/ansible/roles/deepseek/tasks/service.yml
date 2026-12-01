@@ -1,0 +1,17 @@
+---
+- name: Configure Harness service
+  become: true
+  block:
+    - name: Install Harness service
+      ansible.builtin.template:
+        src: deepseek.service.j2
+        dest: /etc/systemd/system/deepseek.service
+        mode: '0644'
+      register: service_file
+
+    - name: Enable and start Harness service
+      ansible.builtin.systemd:
+        name: deepseek.service
+        daemon_reload: true
+        enabled: true
+        state: "{{ 'restarted' if service_file.changed else 'started' }}"
