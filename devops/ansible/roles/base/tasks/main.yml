@@ -1,4 +1,9 @@
 ---
 - ansible.builtin.import_tasks: packages.yml
+  tags: packages
+
 - ansible.builtin.import_tasks: sudo.yml
+  tags: sudo
+
 - ansible.builtin.import_tasks: zsh.yml
+  tags: zsh
