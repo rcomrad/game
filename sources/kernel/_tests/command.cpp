@@ -22,8 +22,16 @@ class CommandOwner : public core::CommandCallerManager
 public:
     CommandOwner() = default;
 
-    CommandOwner(CommandOwner&&) noexcept            = default;
-    CommandOwner& operator=(CommandOwner&&) noexcept = default;
+    CommandOwner(CommandOwner&& other) noexcept
+    {
+        *this = std::move(other);
+    }
+    CommandOwner& operator=(CommandOwner&& other) noexcept
+    {
+        core::CommandCallerManager::operator=(std::move(other));
+        m_call_count = 0;
+        return *this;
+    }
 
     CommandOwner(const CommandOwner&)            = delete;
     CommandOwner& operator=(const CommandOwner&) = delete;
@@ -82,8 +90,7 @@ public:
     }
 
 private:
-    static constexpr const char* ERROR_PREFIX =
-        "there is no handler associated with the command";
+    static constexpr const char* ERROR_PREFIX = "no suitable command handler";
 };
 
 TEST_F(UTestCommand, simple_command)

@@ -37,7 +37,7 @@ public:
     {
         utils::Condvar has_started;
         auto& module = *ModuleConstructor::create<TestType>(has_started);
-        m_fixture.execCommand("mod_add test");
+        m_fixture.execCommand("mod add test");
         has_started.wait();
         endTest();
         // wait(0); // 1 or 2
@@ -70,7 +70,7 @@ protected:
     void wait(int a_count)
     {
         utils::Sleep::medium();
-        while (std::stoi(m_fixture.execCommand("mod_active_count")) != a_count)
+        while (std::stoi(m_fixture.execCommand("mod activecnt")) != a_count)
         {
             utils::Sleep::yield();
         }

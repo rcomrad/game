@@ -1,5 +1,3 @@
-#include "kernel/framework/command/handler.hpp"
-#include "kernel/framework/command/registrate_command.hpp"
 #include "kernel/framework/logger/include_me.hpp"
 #include "kernel/tester/commands_fixture.hpp"
 
@@ -292,60 +290,50 @@ TEST_F(UTablePrinter, complex_table)
     EXPECT_STREQ(answer.data(), result.get());
 }
 
-class UTablePrinterWithHandler : public UTablePrinter,
-                                 public core::CommandHandler
+class UTablePrinterWithHandler : public CommandsFixture
 {
-public:
-    void emptyHandler(core::Command&)
-    {
-    }
 };
 
 TEST_F(UTablePrinterWithHandler, command_handler_help)
 {
     // clang-format off
     std::string answer =
-        "      help | Args: /* no args */                                                                                                                     \n"
-        "           | Displays a list of all available commands.                                                                                              \n"
-        "           |                                                                                                                                         \n"
-        "  var_help | Args: [variable_name]...                                                                                                                \n"
-        "           | Print the possible values of the variables. If the variable names are not specified, print all the variable and their possible values.  \n"
-        "           |                                                                                                                                         \n"
-        "   var_set | Args: variable_name=variable_value...                                                                                                   \n"
-        "           | Assign a value to the specified variable.                                                                                               \n"
-        "           |                                                                                                                                         \n"
-        "  var_show | Args: [variable_name]...                                                                                                                \n"
-        "           | Print the current value for the specified variable. If no name is specified, all variables will be selected.                            \n"
-        "           |                                                                                                                                         \n";
+        "           help | Args: /* no args */                                                                                                                     \n"
+        "                | Displays a list of all available commands.                                                                                              \n"
+        "                |                                                                                                                                         \n"
+        "  mod activecnt | Args: /* no args */                                                                                                                     \n"
+        "                | Displays the number of currently active modules.                                                                                        \n"
+        "                |                                                                                                                                         \n"
+        "        mod add | Args: [module_name]...                                                                                                                  \n"
+        "                | Creates a module with the specified name.                                                                                               \n"
+        "                |                                                                                                                                         \n"
+        "        mod all | Args: /* no args */                                                                                                                     \n"
+        "                | Displays all registered modules.                                                                                                        \n"
+        "                |                                                                                                                                         \n"
+        "       mod info | Args: module_name                                                                                                                       \n"
+        "                | Displays the state history for the specified module.                                                                                    \n"
+        "                |                                                                                                                                         \n"
+        "       mod list | Args: /* no args */                                                                                                                     \n"
+        "                | Displays a list of all available modules and their current status.                                                                      \n"
+        "                |                                                                                                                                         \n"
+        "       var help | Args: [variable_name]...                                                                                                                \n"
+        "                | Print the possible values of the variables. If the variable names are not specified, print all the variable and their possible values.  \n"
+        "                |                                                                                                                                         \n"
+        "        var set | Args: variable_name=variable_value...                                                                                                   \n"
+        "                | Assign a value to the specified variable.                                                                                               \n"
+        "                |                                                                                                                                         \n"
+        "       var show | Args: [variable_name]...                                                                                                                \n"
+        "                | Print the current value for the specified variable. If no name is specified, all variables will be selected.                            \n"
+        "                |";
     // clang-format on
 
-    REGISTRATE_COMMAND(
-        emptyHandler, "___internal_test",
-        "This command is used in unit tests. Don't use it. It's meaningless.");
-    REGISTRATE_COMMAND(emptyHandler, "help",
-                       "Displays a list of all available commands.");
-    REGISTRATE_COMMAND(emptyHandler, "var_set",
-                       "Assign a value to the specified variable.",
-                       "variable_name=variable_value...");
-    REGISTRATE_COMMAND(
-        emptyHandler, "var_show",
-        "Print the current value for the specified variable. If no "
-        "name is specified, all variables will be selected.",
-        "[variable_name]...");
-    REGISTRATE_COMMAND(emptyHandler, "var_help",
-                       "Print the possible values of the variables. "
-                       "If the variable names are not specified, "
-                       "print all the variable and their possible values.",
-                       "[variable_name]...");
+    auto result = execCommand("help");
+    EXPECT_EQ(answer, result);
 
-    auto result = buildTable();
+    std::cout << result << std::endl;
 
-    ASSERT_NE(result.get(), nullptr);
-    EXPECT_STREQ(answer.data(), result.get());
-
-    result = buildTable();
-    ASSERT_NE(result.get(), nullptr);
-    EXPECT_STREQ(answer.data(), result.get());
+    result = execCommand("help");
+    EXPECT_EQ(answer, result);
 }
 
 struct SimpleArray : public core::TablePrinter

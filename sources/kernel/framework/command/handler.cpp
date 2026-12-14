@@ -186,7 +186,7 @@ core::CommandHandler::processPartialCommand(Command& a_command) const
 
     if (a_command.arguments.empty())
     {
-        THROW("Unable to apply command '%s': no suitable command handler: "
+        THROW("Unable to apply command '%s': no suitable command handler - "
               "partial command without postfix",
               a_command.value);
     }
@@ -201,7 +201,7 @@ core::CommandHandler::processCommand(Command& a_command) const
     auto it = m_command_info.find(a_command.value);
     if (m_command_info.end() == it)
     {
-        THROW("Unable to apply command '%s': there is no handler "
+        THROW("Unable to apply command '%s': no suitable command handler "
               "associated with the command",
               a_command.value);
     }

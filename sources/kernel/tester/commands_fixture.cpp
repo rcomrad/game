@@ -1,9 +1,9 @@
 #include "commands_fixture.hpp"
 
+#include "kernel/framework/core/kernel.hpp"
+
 #include <string>
 #include <string_view>
-
-#include "kernel/framework/core/kernel.hpp"
 
 kustest::CommandsFixture::CommandsFixture() : m_is_running(false)
 {
@@ -20,6 +20,12 @@ std::string
 kustest::CommandsFixture::execCommand(const std::string& a_command)
 {
     auto ptr_result = m_input_buffer.execCommand(a_command.data());
+    EXPECT_NE(ptr_result.get(), nullptr);
+    if (ptr_result.get() == nullptr)
+    {
+        throw std::runtime_error("nullptr command result");
+    }
+
     std::string result(ptr_result.get());
     while (result.size() && std::isspace(result.back()))
     {

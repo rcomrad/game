@@ -7,7 +7,7 @@ namespace database
 
 __DatabaseFixtureCreator::__DatabaseFixtureCreator()
 {
-    execCommand("mod_add database");
+    execCommand("mod add database");
 }
 
 DatabaseFixture::DatabaseFixture()
