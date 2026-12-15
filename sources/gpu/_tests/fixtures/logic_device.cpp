@@ -3,7 +3,8 @@
 namespace kustest
 {
 
-LogicDeviceFixture::LogicDeviceFixture() : m_device(getHardDevice(), getGraphicFamilyIndex())
+LogicDeviceFixture::LogicDeviceFixture()
+    : m_device(getHardDevice(), getGraphicFamilyIndex(), false)
 {
 }
 

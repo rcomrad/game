@@ -5,8 +5,9 @@
 #include "gpu/hardware/device.hpp"
 
 gpu::logic::Device::Device(hard::Device& a_device,
-                           type::FamilyIndex a_family_index)
-    : vk::Device(create(a_device, a_family_index, priority)),
+                           type::FamilyIndex a_family_index,
+                           bool const a_mount_surface)
+    : vk::Device(create(a_device, a_family_index, priority, a_mount_surface)),
       m_physical_device(a_device)
 {
 }
@@ -72,14 +73,18 @@ gpu::logic::Device::getNext(hard::Device& a_device)
 vk::Device
 gpu::logic::Device::create(hard::Device& a_device,
                            type::FamilyIndex a_family_index,
-                           float& a_priority)
+                           float& a_priority,
+                           bool const a_mount_surface)
 {
     SCOPED_TRACE_INIT("logical device");
 
     a_priority = 1.0;
 
-    const std::vector<const char*> extensions = {
-        VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+    std::vector<char const*> extensions;
+    if (a_mount_surface)
+    {
+        extensions.emplace_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+    }
 
     std::vector<vk::DeviceQueueCreateInfo> queue_info;
     queue_info.emplace_back()

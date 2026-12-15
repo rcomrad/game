@@ -3,7 +3,7 @@
 #include "kernel/framework/command/registrate_command.hpp"
 #include "kernel/framework/include_me.hpp"
 
-gpu::hard::Manager::Manager()
+gpu::hard::Manager::Manager() : m_instance(true)
 {
     SCOPED_TRACE_INIT("hardware devices");
 
@@ -13,7 +13,6 @@ gpu::hard::Manager::Manager()
                        "Sets physical device for commands to use.",
                        "device_id");
 
-    m_instance.create();
     auto vk_devices = m_instance.getPhysicalDevices();
     for (auto& device : vk_devices)
     {

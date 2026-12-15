@@ -4,37 +4,20 @@
 
 #include <utility>
 
-gpu::hard::Instance::Instance()
+gpu::hard::Instance::Instance(bool a_mount_glfw)
     : m_debug_callback(std::make_unique<DebugCallback>())
-{
-}
-
-gpu::hard::Instance::~Instance()
-{
-    // TODO:
-    // vk::destroyInstance(toBase());
-    // vkDestroyInstance(toBase());
-}
-
-void
-gpu::hard::Instance::create()
-{
-    *static_cast<vk::Instance*>(this) = create(m_debug_callback);
-}
-
-vk::Instance
-gpu::hard::Instance::create(std::unique_ptr<DebugCallback> const& a_callback)
 {
     SCOPED_TRACE_INIT("vulkan instance");
 
     auto app_info   = getAppInfo();
     auto layers     = getLayers();
-    auto extensions = getExtensions();
+    auto extensions = getExtensions(a_mount_glfw);
     auto features   = getFeatures();
 
     vk::ValidationFeaturesEXT validation;
     validation.setEnabledValidationFeatures(features);
-    a_callback->subscribe(validation);
+
+    m_debug_callback->subscribe(validation);
 
     vk::InstanceCreateInfo info;
     info.setPApplicationInfo(&app_info)
@@ -42,10 +25,18 @@ gpu::hard::Instance::create(std::unique_ptr<DebugCallback> const& a_callback)
         .setPEnabledExtensionNames(extensions)
         .setPNext(&validation);
 
-    auto result = vk::createInstance(info);
-    a_callback->subscribe(result);
+    auto instance = vk::createInstanceUnique(info);
 
-    return result;
+    m_debug_callback->subscribe(instance.get());
+
+    *static_cast<vk::Instance*>(this) = instance.release();
+}
+
+gpu::hard::Instance::~Instance()
+{
+    // TODO:
+    // vk::destroyInstance(toBase());
+    // vkDestroyInstance(toBase());
 }
 
 std::vector<vk::PhysicalDevice>
@@ -73,11 +64,16 @@ gpu::hard::Instance::getLayers()
 }
 
 std::vector<const char*>
-gpu::hard::Instance::getExtensions()
+gpu::hard::Instance::getExtensions(bool a_mount_glfw)
 {
-    // TODO: optional glfw
-    window::GLFW::init();
-    std::vector<const char*> result = window::GLFW::getExtensions();
+    std::vector<const char*> result;
+
+    if (a_mount_glfw)
+    {
+        window::GLFW::init();
+        result = window::GLFW::getExtensions();
+    }
+
     result.emplace_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
     return result;
 }

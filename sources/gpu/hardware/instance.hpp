@@ -20,7 +20,7 @@ namespace gpu::hard
 class Instance : public vk::Instance
 {
 public:
-    Instance();
+    Instance(bool a_mount_glfw);
     ~Instance();
     HOLY_TRINITY_ONLY_MOVE(Instance);
 
@@ -28,17 +28,12 @@ public:
 
     VK_CONVERTER(vk::Instance);
 
-    void create();
-
 private:
     std::unique_ptr<DebugCallback> m_debug_callback;
 
-    static vk::Instance create(
-        std::unique_ptr<DebugCallback> const& a_callback);
-
     static vk::ApplicationInfo getAppInfo();
     static std::vector<const char*> getLayers();
-    static std::vector<const char*> getExtensions();
+    static std::vector<const char*> getExtensions(bool a_mount_glfw);
     static std::vector<vk::ValidationFeatureEnableEXT> getFeatures();
 };
 

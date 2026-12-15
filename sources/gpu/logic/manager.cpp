@@ -7,7 +7,7 @@
 
 gpu::logic::Manager::Manager(hard::Device& a_hard_device,
                              type::FamilyIndex a_family_index)
-    : m_device(a_hard_device, a_family_index),
+    : m_device(a_hard_device, a_family_index, true),
       m_queue(m_device, a_family_index, 0),
       m_command_pool(m_device, a_family_index)
 {

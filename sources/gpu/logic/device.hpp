@@ -16,7 +16,9 @@ namespace gpu::logic
 class Device : public vk::Device
 {
 public:
-    Device(hard::Device& a_device, type::FamilyIndex a_family_index);
+    Device(hard::Device& a_device,
+           type::FamilyIndex a_family_index,
+           bool const a_mount_surface);
     ~Device();
     HOLY_TRINITY_ONLY_MOVE(Device);
 
@@ -39,7 +41,8 @@ private:
 
     static vk::Device create(hard::Device& a_device,
                              type::FamilyIndex a_family_index,
-                             float& a_priority);
+                             float& a_priority,
+                             bool const a_mount_surface);
 };
 
 } // namespace gpu::logic
