@@ -67,6 +67,11 @@ gpu::logic::Device::getNext(hard::Device& a_device)
     result.get<vk::PhysicalDevice8BitStorageFeatures>()
         .setStorageBuffer8BitAccess(storage8.storageBuffer8BitAccess);
 
+    auto const& storage16 =
+        supported.get<vk::PhysicalDevice16BitStorageFeatures>();
+    result.get<vk::PhysicalDevice16BitStorageFeatures>()
+        .setStorageBuffer16BitAccess(storage16.storageBuffer16BitAccess);
+
     return result;
 }
 

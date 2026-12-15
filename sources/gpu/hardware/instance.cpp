@@ -19,11 +19,27 @@ gpu::hard::Instance::Instance(bool a_mount_glfw)
 
     m_debug_callback->subscribe(validation);
 
+    vk::Bool32 disabled = VK_FALSE;
+    std::vector<vk::LayerSettingEXT> settings = {
+        {"VK_LAYER_KHRONOS_validation", "gpuav_validate_ray_query",
+         vk::LayerSettingTypeEXT::eBool32, 1, &disabled},
+
+        {"VK_LAYER_KHRONOS_validation", "gpuav_validate_ray_hit_object",
+         vk::LayerSettingTypeEXT::eBool32, 1, &disabled},
+
+        {"VK_LAYER_KHRONOS_validation", "gpuav_mesh_shading",
+         vk::LayerSettingTypeEXT::eBool32, 1, &disabled}
+    };
+
+    vk::LayerSettingsCreateInfoEXT layer_settings;
+    layer_settings.setSettings(settings);
+    layer_settings.setPNext(&validation);
+
     vk::InstanceCreateInfo info;
     info.setPApplicationInfo(&app_info)
         .setPEnabledLayerNames(layers)
         .setPEnabledExtensionNames(extensions)
-        .setPNext(&validation);
+        .setPNext(&layer_settings);
 
     auto instance = vk::createInstanceUnique(info);
 
@@ -75,6 +91,7 @@ gpu::hard::Instance::getExtensions(bool a_mount_glfw)
     }
 
     result.emplace_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+    result.emplace_back(VK_EXT_LAYER_SETTINGS_EXTENSION_NAME);
     return result;
 }
 

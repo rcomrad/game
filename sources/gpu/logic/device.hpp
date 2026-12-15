@@ -36,7 +36,8 @@ private:
                            vk::PhysicalDeviceVulkanMemoryModelFeatures,
                            vk::PhysicalDeviceBufferDeviceAddressFeatures,
                            vk::PhysicalDeviceScalarBlockLayoutFeatures,
-                           vk::PhysicalDevice8BitStorageFeatures>;
+                           vk::PhysicalDevice8BitStorageFeatures,
+                           vk::PhysicalDevice16BitStorageFeatures>;
     static FeatureChain getNext(hard::Device& a_device);
 
     static vk::Device create(hard::Device& a_device,
