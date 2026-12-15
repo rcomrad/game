@@ -1,6 +1,6 @@
 #include "instance.hpp"
 
-#include <GLFW/glfw3.h>
+#include <gpu/window/glfw.hpp>
 
 #include <utility>
 
@@ -76,18 +76,10 @@ std::vector<const char*>
 gpu::hard::Instance::getExtensions()
 {
     // TODO: optional glfw
-    glfwInit();
-
-    uint32_t ext_count;
-    const char** glfw_extensions =
-        glfwGetRequiredInstanceExtensions(&ext_count);
-
-    std::vector<const char*> extensions(glfw_extensions,
-                                        glfw_extensions + ext_count);
-
-    extensions.emplace_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-
-    return extensions;
+    window::GLFW::init();
+    std::vector<const char*> result = window::GLFW::getExtensions();
+    result.emplace_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+    return result;
 }
 
 std::vector<vk::ValidationFeatureEnableEXT>

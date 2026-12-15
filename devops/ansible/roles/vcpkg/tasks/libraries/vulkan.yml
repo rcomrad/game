@@ -6,3 +6,15 @@
   when:
     - vcpkg_libraries.vulkan
     - 'not (vcpkg_installed.stdout is search("(?m)^vulkan:" ~ vcpkg_triplet ~ "\\s"))'
+
+- name: Install Vulkan system dependencies
+  become: true
+  ansible.builtin.apt:
+    name:
+      - libvulkan-dev
+      - vulkan-validationlayers
+      - vulkan-tools
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: vcpkg_libraries.vulkan

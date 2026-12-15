@@ -2,6 +2,7 @@
 
 #include "kernel/framework/logger/basic/include_me.hpp"
 #include "kernel/framework/variable/include_me.hpp"
+#include <gpu/window/glfw.hpp>
 
 #include "gpu/utils/variable.hpp"
 
@@ -12,10 +13,7 @@ gpu::window::Window::Window()
 {
     SCOPED_TRACE_INIT("window itself");
 
-    if (!glfwInit())
-    {
-        THROW("Failed to init GLFW");
-    }
+    GLFW::init();
 
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
     glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
