@@ -108,3 +108,21 @@
   ansible.builtin.file:
     path: "{{ gcc_build_dir }}"
     state: absent
+
+#
+
+- name: Activate GCC runtime libraries
+  become: true
+  ansible.builtin.file:
+    src: "{{ gcc_install_dir }}/lib64/{{ item }}"
+    dest: "/usr/local/lib/{{ item }}"
+    state: link
+    follow: false
+  loop:
+    - libstdc++.so.6
+    - libgcc_s.so.1
+
+- name: Refresh dynamic linker cache
+  become: true
+  ansible.builtin.command: ldconfig
+  changed_when: false

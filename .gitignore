@@ -27,3 +27,5 @@ CMakeCache.txt
 Makefile
 CMakeFiles
 .cache
+
+data/program_state.txt
