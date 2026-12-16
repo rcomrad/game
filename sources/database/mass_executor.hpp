@@ -1,11 +1,11 @@
 #pragma once
 
+#include "kernel/utility/macroses/holy_trinity.hpp"
+
 #include <any>
 #include <functional>
 #include <string>
 #include <unordered_map>
-
-#include "kernel/utility/macroses/holy_trinity.hpp"
 
 #include "sql_connection.hpp"
 
@@ -16,7 +16,7 @@ class MassExecutor
 {
     enum class CallType
     {
-        NUN,
+        NONE,
         CREATE,
         DELETE,
         DUMP,

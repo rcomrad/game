@@ -1,10 +1,10 @@
 #include "web.hpp"
 
-#include <map>
-#include <type_traits>
-
 #include "kernel/framework/logger/include_me.hpp"
 #include "kernel/framework/logging/table_printer.hpp"
+
+#include <map>
+#include <type_traits>
 
 #include "relation.hpp"
 
@@ -38,7 +38,7 @@ foo_print(std::string& result, const char* a_type_name, const T& storage)
     ptr += snprintf(ptr, buf_size, "%-*s|", width, a_type_name);
     for (int i = 0; i < RELATION_COUNT; ++i)
     {
-        if (i == int(Relation::NUN) || i == int(Relation::MIDDLE) ||
+        if (i == int(Relation::NONE) || i == int(Relation::MIDDLE) ||
             i == int(Relation::MAX))
             continue;
         ptr += snprintf(ptr, buf_size, "%-*s|", width, getRelationName(i));

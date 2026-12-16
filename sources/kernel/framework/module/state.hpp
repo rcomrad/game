@@ -11,7 +11,7 @@ namespace core
 
 enum class State
 {
-    NUN,
+    NONE,
     AWAITING,
     RECONSTRUCTION, // TODO: enable reconstruction
     CREATED,

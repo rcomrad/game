@@ -17,7 +17,7 @@ public:
 
     enum class Type
     {
-        NUN,
+        NONE,
         UPPER,
         LOWER
     };

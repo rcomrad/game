@@ -11,7 +11,7 @@ namespace utils
 
 enum class TypeID
 {
-    NUN,
+    NONE,
     S_INT_8,
     S_INT_16,
     S_INT_32,

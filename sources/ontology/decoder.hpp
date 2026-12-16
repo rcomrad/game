@@ -28,7 +28,7 @@ private:
     // {
     //     enum State
     //     {
-    //         NUN,
+    //         NONE,
     //         EMPTY,
     //         TYPE,
     //         MAX

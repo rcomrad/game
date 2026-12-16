@@ -5,7 +5,7 @@ namespace core
 
 enum class LogLevel
 {
-    NUN,
+    NONE,
     SPAM,
     CMD, // todo: swap with TRACE
     TRACE,

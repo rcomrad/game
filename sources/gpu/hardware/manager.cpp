@@ -3,7 +3,9 @@
 #include "kernel/framework/command/registrate_command.hpp"
 #include "kernel/framework/include_me.hpp"
 
-gpu::hard::Manager::Manager() : m_instance(true)
+#include "instance_params.hpp"
+
+gpu::hard::Manager::Manager() : m_instance(hard::InstanceParams())
 {
     SCOPED_TRACE_INIT("hardware devices");
 

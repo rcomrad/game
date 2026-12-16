@@ -45,7 +45,7 @@ MsgPrinter::writeLog(core::LogLevel const a_level, std::string const& a_message)
 {
     switch (a_level)
     {
-        case core::LogLevel::NUN:
+        case core::LogLevel::NONE:
             break;
         case core::LogLevel::SPAM:
             LOG_SPAM("%s", a_message);

@@ -4,14 +4,16 @@
 
 #include <utility>
 
-gpu::hard::Instance::Instance(bool a_mount_glfw)
-    : m_debug_callback(std::make_unique<DebugCallback>())
+#include "instance_params.hpp"
+
+gpu::hard::Instance::Instance(InstanceParams&& a_params)
+    : m_debug_callback(std::move(a_params.debug_callback))
 {
     SCOPED_TRACE_INIT("vulkan instance");
 
     auto app_info   = getAppInfo();
     auto layers     = getLayers();
-    auto extensions = getExtensions(a_mount_glfw);
+    auto extensions = getExtensions(a_params.mount_glfw);
     auto features   = getFeatures();
 
     vk::ValidationFeaturesEXT validation;
@@ -19,7 +21,7 @@ gpu::hard::Instance::Instance(bool a_mount_glfw)
 
     m_debug_callback->subscribe(validation);
 
-    vk::Bool32 disabled = VK_FALSE;
+    vk::Bool32 disabled                       = VK_FALSE;
     std::vector<vk::LayerSettingEXT> settings = {
         {"VK_LAYER_KHRONOS_validation", "gpuav_validate_ray_query",
          vk::LayerSettingTypeEXT::eBool32, 1, &disabled},

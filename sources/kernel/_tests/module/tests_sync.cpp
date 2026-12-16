@@ -18,7 +18,7 @@ class USyncModuleTest : public CommandsFixture
 TEST_F(USyncModuleTest, singl_use_test)
 {
     SyncModuleTester<SinglUseModule> tester(*this);
-    tester.setModuleStates({MState::NUN, MState::CREATED, MState::INITIALIZED,
+    tester.setModuleStates({MState::NONE, MState::CREATED, MState::INITIALIZED,
                             MState::ALIVE, MState::CLOSING,
                             MState::TERMINATED});
     tester.exec();
@@ -27,14 +27,14 @@ TEST_F(USyncModuleTest, singl_use_test)
 TEST_F(USyncModuleTest, init_throw)
 {
     SyncModuleTester<InitThrowModule> tester(*this);
-    tester.setModuleStates({MState::NUN, MState::CREATED, MState::KILLED});
+    tester.setModuleStates({MState::NONE, MState::CREATED, MState::KILLED});
     tester.exec();
 }
 
 TEST_F(USyncModuleTest, no_loop_test)
 {
     SyncModuleTester<NoLoopMode> tester(*this);
-    tester.setModuleStates({MState::NUN, MState::CREATED, MState::INITIALIZED,
+    tester.setModuleStates({MState::NONE, MState::CREATED, MState::INITIALIZED,
                             MState::CLOSING, MState::TERMINATED});
     tester.exec();
 }
@@ -42,7 +42,7 @@ TEST_F(USyncModuleTest, no_loop_test)
 TEST_F(USyncModuleTest, loop_first_throw)
 {
     SyncModuleTester<FirstLoopThrowModule> tester(*this);
-    tester.setModuleStates({MState::NUN, MState::CREATED, MState::INITIALIZED,
+    tester.setModuleStates({MState::NONE, MState::CREATED, MState::INITIALIZED,
                             MState::ALIVE_WITH_EXCEPTIONS, MState::CLOSING,
                             MState::TERMINATED});
     tester.exec();
@@ -51,7 +51,7 @@ TEST_F(USyncModuleTest, loop_first_throw)
 TEST_F(USyncModuleTest, loop_second_throw)
 {
     SyncModuleTester<SecondLoopThrowModule> tester(*this);
-    tester.setModuleStates({MState::NUN, MState::CREATED, MState::INITIALIZED,
+    tester.setModuleStates({MState::NONE, MState::CREATED, MState::INITIALIZED,
                             MState::ALIVE, MState::ALIVE_WITH_EXCEPTIONS,
                             MState::CLOSING, MState::TERMINATED});
     tester.exec();
@@ -60,7 +60,7 @@ TEST_F(USyncModuleTest, loop_second_throw)
 TEST_F(USyncModuleTest, term_throw)
 {
     SyncModuleTester<TerminateThrowModule> tester(*this);
-    tester.setModuleStates({MState::NUN, MState::CREATED, MState::INITIALIZED,
+    tester.setModuleStates({MState::NONE, MState::CREATED, MState::INITIALIZED,
                             MState::ALIVE, MState::CLOSING, MState::KILLED});
     tester.exec();
 }
@@ -68,7 +68,7 @@ TEST_F(USyncModuleTest, term_throw)
 TEST_F(USyncModuleTest, external_module_kill)
 {
     SyncExternalKillTester<InfinityModule> tester(*this);
-    tester.setModuleStates({MState::NUN, MState::CREATED, MState::INITIALIZED,
+    tester.setModuleStates({MState::NONE, MState::CREATED, MState::INITIALIZED,
                             MState::ALIVE, MState::CLOSING,
                             MState::TERMINATED});
     tester.exec();

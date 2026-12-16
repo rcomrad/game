@@ -5,7 +5,7 @@
 core::SynchronizedState::SynchronizedState()
     : m_base_state(State::CREATED),
       m_thread_state(State::CREATED),
-      m_history({core::State::NUN})
+      m_history({core::State::NONE})
 {
 }
 

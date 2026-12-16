@@ -5,9 +5,15 @@
 namespace kustest
 {
 
-InstanceFixture::InstanceFixture() : m_instance(false)
+kustest::TestInstanceParams::TestInstanceParams(CommandsFixture& a_com_fixt)
+    : InstanceParams()
 {
-    execCommand("vulkan msglvl __default_for_test");
+    this->mount_glfw = false;
+    a_com_fixt.execCommand("vulkan msglvl __default_for_test");
+}
+
+InstanceFixture::InstanceFixture() : m_instance(TestInstanceParams(*this))
+{
 }
 
 gpu::hard::Instance&

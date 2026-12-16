@@ -120,18 +120,18 @@ gpu::hard::LevelMatcher::addTestRules()
 {
     setTextRule(
         "Layer VK_LAYER_bandicam_helper uses API version 1.2 which is older",
-        core::LogLevel::INFO);
+        core::LogLevel::NONE);
     setTextRule("Layer VK_LAYER_OBS_HOOK uses API version 1.3 which is older",
-                core::LogLevel::INFO);
+                core::LogLevel::NONE);
     setTextRule("vkCreateInstance(): Both GPU Assisted Validation and Normal "
                 "Core Check Validation are enabled",
-                core::LogLevel::INFO);
+                core::LogLevel::NONE);
     setTextRule(
         "vkCreateInstance(): Attempting to enable extension VK_EXT_debug_utils",
-        core::LogLevel::INFO);
+        core::LogLevel::NONE);
     setTextRule("vkCreateDevice(): Internal Warning: Ray Query validation "
                 "option was enabled",
-                core::LogLevel::INFO);
+                core::LogLevel::NONE);
 }
 
 void

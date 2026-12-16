@@ -10,7 +10,7 @@
 core::Module::Module(const std::string& a_name)
     : m_name(a_name), m_sync_state(nullptr), m_base_or_thread(true)
 {
-    changeState(State::NUN);
+    changeState(State::NONE);
 }
 
 //------------------------------------------------------------------------------
@@ -74,7 +74,7 @@ core::Module::close() noexcept
 {
     switch (m_state)
     {
-        case State::NUN:
+        case State::NONE:
         case State::RECONSTRUCTION:
         case State::CREATED:
             changeState(State::IDLE);
@@ -123,7 +123,7 @@ core::Module::changeState(State a_new_state) noexcept
 bool
 core::Module::execute() noexcept
 {
-    State new_state = State::NUN;
+    State new_state = State::NONE;
 
     if (m_sync_state && !m_base_or_thread &&
         !m_sync_state->checkThreadValidity())
@@ -133,7 +133,7 @@ core::Module::execute() noexcept
 
     switch (m_state)
     {
-        case State::NUN:
+        case State::NONE:
             new_state = State::CREATED;
             break;
         case State::RECONSTRUCTION:
@@ -168,7 +168,7 @@ core::Module::execute() noexcept
             break;
     }
 
-    if (new_state != State::NUN)
+    if (new_state != State::NONE)
     {
         changeState(new_state);
     }

@@ -26,7 +26,7 @@ core::ColumnInfo::setSeparator(char a_separator)
 void
 core::ColumnInfo::alignmentSwitch(Alignment a_alignment)
 {
-    auto align = std::exchange(m_alignment, Alignment::NUN);
+    auto align = std::exchange(m_alignment, Alignment::NONE);
 
     if (align == Alignment::RIGHT) alignmentRight();
     if (align == Alignment::MIDDLE) alignmentMiddle();

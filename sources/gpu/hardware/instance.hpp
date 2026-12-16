@@ -17,10 +17,12 @@
 namespace gpu::hard
 {
 
+class InstanceParams;
+
 class Instance : public vk::Instance
 {
 public:
-    Instance(bool a_mount_glfw);
+    Instance(InstanceParams&& a_params);
     ~Instance();
     HOLY_TRINITY_ONLY_MOVE(Instance);
 

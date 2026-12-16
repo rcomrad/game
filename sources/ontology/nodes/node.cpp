@@ -112,7 +112,7 @@ onto::Node::print(char* a_buffer, size_t a_cnt) const noexcept
     for (auto& neighbors : m_neighbor)
     {
         int i = &neighbors - m_neighbor;
-        if (i == int(Relation::NUN) || i == int(Relation::MIDDLE) ||
+        if (i == int(Relation::NONE) || i == int(Relation::MIDDLE) ||
             i == int(Relation::MAX))
             continue;
 

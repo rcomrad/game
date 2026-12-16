@@ -1,13 +1,13 @@
 #pragma once
 
-#include <memory>
-#include <string>
-#include <vector>
-
 #include "kernel/utility/type/print_helpers/caster.hpp"
 #include "kernel/utility/type/print_helpers/empty.hpp"
 #include "kernel/utility/type/print_helpers/sizer.hpp"
 #include "kernel/utility/type/print_helpers/specifier.hpp"
+
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace core
 {
@@ -16,7 +16,7 @@ struct ColumnInfo
 {
     enum Alignment
     {
-        NUN,
+        NONE,
         LEFT,
         MIDDLE,
         RIGHT

@@ -59,7 +59,7 @@ private:
     };
     enum class Type
     {
-        NUN,
+        NONE,
         CHAR,
         NUM_S32,
         STRING_VIEW,

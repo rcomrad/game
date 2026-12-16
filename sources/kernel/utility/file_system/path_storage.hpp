@@ -55,7 +55,7 @@
 //     // public:
 //     //     enum class ObjectType
 //     //     {
-//     //         NUN    = 0,
+//     //         NONE    = 0,
 //     //         FILE   = 1,
 //     //         FOLDER = 2,
 //     //         ALL    = 3
