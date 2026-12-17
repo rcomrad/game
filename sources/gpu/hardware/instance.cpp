@@ -23,10 +23,7 @@ gpu::hard::Instance::Instance(InstanceParams&& a_params)
 
     vk::Bool32 disabled                       = VK_FALSE;
     std::vector<vk::LayerSettingEXT> settings = {
-        {"VK_LAYER_KHRONOS_validation", "gpuav_validate_ray_query",
-         vk::LayerSettingTypeEXT::eBool32, 1, &disabled},
-
-        {"VK_LAYER_KHRONOS_validation", "gpuav_validate_ray_hit_object",
+        {"VK_LAYER_KHRONOS_validation", "gpuav_validate_trace_ray",
          vk::LayerSettingTypeEXT::eBool32, 1, &disabled},
 
         {"VK_LAYER_KHRONOS_validation", "gpuav_mesh_shading",

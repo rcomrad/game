@@ -44,7 +44,6 @@ endmacro()
 macro(vulkan_lib)
     find_package(Vulkan REQUIRED)
     target_link_libraries(${TARGET} PUBLIC Vulkan::Vulkan)
-    target_include_directories(${TARGET}  PRIVATE ${Vulkan_INCLUDE_DIRS})
 endmacro()
 
 

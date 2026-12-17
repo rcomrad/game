@@ -37,7 +37,8 @@ private:
                            vk::PhysicalDeviceBufferDeviceAddressFeatures,
                            vk::PhysicalDeviceScalarBlockLayoutFeatures,
                            vk::PhysicalDevice8BitStorageFeatures,
-                           vk::PhysicalDevice16BitStorageFeatures>;
+                           vk::PhysicalDevice16BitStorageFeatures,
+                           vk::PhysicalDeviceShaderFloat16Int8Features>;
     static FeatureChain getNext(hard::Device& a_device);
 
     static vk::Device create(hard::Device& a_device,

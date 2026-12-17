@@ -38,6 +38,7 @@ gpu::logic::Device::getNext(hard::Device& a_device)
     result.get<vk::PhysicalDeviceFeatures2>()
         .features.setFragmentStoresAndAtomics(base.fragmentStoresAndAtomics)
         .setVertexPipelineStoresAndAtomics(base.vertexPipelineStoresAndAtomics)
+        .setShaderInt16(base.shaderInt16)
         .setShaderInt64(base.shaderInt64);
 
     auto const& timeline =
@@ -71,6 +72,11 @@ gpu::logic::Device::getNext(hard::Device& a_device)
         supported.get<vk::PhysicalDevice16BitStorageFeatures>();
     result.get<vk::PhysicalDevice16BitStorageFeatures>()
         .setStorageBuffer16BitAccess(storage16.storageBuffer16BitAccess);
+
+    auto const& shader_float16_int8 =
+        supported.get<vk::PhysicalDeviceShaderFloat16Int8Features>();
+    result.get<vk::PhysicalDeviceShaderFloat16Int8Features>().setShaderInt8(
+        shader_float16_int8.shaderInt8);
 
     return result;
 }
