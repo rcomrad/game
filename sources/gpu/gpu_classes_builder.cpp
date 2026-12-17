@@ -3,6 +3,7 @@
 #include "font/font_loader.hpp"
 #include "font/font_storage.hpp"
 #include "font/font_storage_builder.hpp"
+#include "gpu/hardware/instance_params.hpp"
 #include "hardware/manager.hpp"
 #include "logic/manager.hpp"
 #include "pipeline/manager.hpp"
@@ -22,7 +23,7 @@ gpu::buildGpuClasses()
     // Vulkan manafers
     //*************************************
 
-    hard::Manager hard_manager;
+    hard::Manager hard_manager{hard::InstanceParams()};
 
     auto& instance    = hard_manager.getInstance();
     auto& hard_device = hard_manager.getDevice();

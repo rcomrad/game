@@ -33,6 +33,7 @@ public:
     void registrateCommand(CommandInfo&& a_info);
     void unregistrateCommands(void* a_instance);
     void rebindCommand(void* a_from, void* a_to);
+    void rebindCommandUnsafe(void* a_from, void* a_to);
 
 protected:
     // void init();

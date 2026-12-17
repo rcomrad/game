@@ -91,7 +91,12 @@ void
 core::CommandHandler::rebindCommand(void* a_from, void* a_to)
 {
     std::unique_lock const lock(m_info_mutex);
+    rebindCommandUnsafe(a_from, a_to);
+}
 
+void
+core::CommandHandler::rebindCommandUnsafe(void* a_from, void* a_to)
+{
     for (auto& [name, info] : m_command_info)
     {
         if (info.instance == a_from)

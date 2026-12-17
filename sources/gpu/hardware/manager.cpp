@@ -5,7 +5,8 @@
 
 #include "instance_params.hpp"
 
-gpu::hard::Manager::Manager() : m_instance(hard::InstanceParams())
+gpu::hard::Manager::Manager(InstanceParams&& a_params)
+    : m_instance(std::move(a_params))
 {
     SCOPED_TRACE_INIT("hardware devices");
 
@@ -68,7 +69,7 @@ gpu::hard::Manager::setDevice(core::Command& a_command)
         return;
     }
 
-    KERNEL.rebindCommand(&m_devices[m_selected_device], &m_devices[num]);
+    KERNEL.rebindCommandUnsafe(&m_devices[m_selected_device], &m_devices[num]);
     m_selected_device = num;
     LOG_CMD("Successfully selected device #%d for command usage", num);
 }

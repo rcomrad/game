@@ -15,7 +15,7 @@ namespace gpu::hard
 class Manager : public core::CommandCallerManager
 {
 public:
-    Manager();
+    Manager(InstanceParams&& a_params);
     HOLY_TRINITY_ONLY_MOVE(Manager);
 
     Instance& getInstance();
