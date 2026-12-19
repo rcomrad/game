@@ -22,18 +22,23 @@ DECLARE_UNIQUE_WRAPPER_DEVICE_HELPERS(RenderPass);
 class RenderPass : public RenderPassBase
 {
 public:
-    RenderPass(logic::Device& a_device, vk::Format a_format);
+    RenderPass(logic::Device& a_device,
+               vk::Format a_format,
+               bool a_use_swapchain = true);
     vk::RenderPassBeginInfo getBeginInfo(vk::Framebuffer a_framebuffer);
 
 private:
     vk::ClearValue m_clear_value;
 
-    static vk::RenderPass create(logic::Device& a_device, vk::Format a_format);
+    static vk::RenderPass create(logic::Device& a_device,
+                                 vk::Format a_format,
+                                 bool a_use_swapchain);
 
     static std::vector<vk::AttachmentReference> createAttachmentReference();
 
     static std::vector<vk::AttachmentDescription> createAttachmentDescription(
-        vk::Format a_format);
+        vk::Format a_format,
+        bool a_use_swapchain);
     static std::vector<vk::SubpassDescription> createSubpassDescription(
         const std::vector<vk::AttachmentReference>& a_attachment_ref);
     static std::vector<vk::SubpassDependency> createSubpassDependency();

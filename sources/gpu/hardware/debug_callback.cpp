@@ -1,18 +1,16 @@
 #include "debug_callback.hpp"
 
+#include "kernel/framework/command/registrate_command.hpp"
 #include "kernel/framework/core/kernel.hpp"
 #include <vulkan/vulkan.hpp>
 
-namespace gpu::hard
-{
-
-DebugCallback::DebugCallback()
+gpu::hard::DebugCallback::DebugCallback()
 {
     m_messenger_create_info = generateCreateInfo();
 }
 
 void
-DebugCallback::subscribe(vk::Instance a_instance)
+gpu::hard::DebugCallback::subscribe(vk::Instance a_instance)
 {
     SCOPED_TRACE_FUNC("Subscribe Instance to debug message callback");
 
@@ -31,10 +29,15 @@ DebugCallback::subscribe(vk::Instance a_instance)
     // type and cannot be mixed with this handle.
     m_messenger = a_instance.createDebugUtilsMessengerEXTUnique(
         m_messenger_create_info, nullptr, m_dispatch);
+
+    set_termination_level(core::LogLevel::WARN);
+    REGISTRATE_COMMAND(msgTermLevelCommand, "vulkan termlvl",
+                       "Manage Vulkan termination message-level.",
+                       "trace | info | warn | error | max");
 }
 
 void
-DebugCallback::subscribe(vk::ValidationFeaturesEXT& a_validation)
+gpu::hard::DebugCallback::subscribe(vk::ValidationFeaturesEXT& a_validation)
 {
     SCOPED_TRACE_FUNC("Subscribe ValidationFeatures to debug message callback");
 
@@ -46,7 +49,7 @@ DebugCallback::subscribe(vk::ValidationFeaturesEXT& a_validation)
 }
 
 vk::DebugUtilsMessengerCreateInfoEXT
-DebugCallback::generateCreateInfo() noexcept
+gpu::hard::DebugCallback::generateCreateInfo() noexcept
 {
     vk::DebugUtilsMessengerCreateInfoEXT info;
 
@@ -63,8 +66,14 @@ DebugCallback::generateCreateInfo() noexcept
     return info;
 }
 
+void
+gpu::hard::DebugCallback::set_termination_level(core::LogLevel a_level)
+{
+    m_termination_level = a_level;
+}
+
 VKAPI_ATTR vk::Bool32 VKAPI_CALL
-DebugCallback::debugCallback(
+gpu::hard::DebugCallback::debugCallback(
     vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity,
     vk::DebugUtilsMessageTypeFlagsEXT a_type,
     const vk::DebugUtilsMessengerCallbackDataEXT* a_callback_data,
@@ -73,7 +82,13 @@ DebugCallback::debugCallback(
     auto* callback = static_cast<DebugCallback*>(a_user_data);
     if (callback != nullptr)
     {
-        callback->m_msg_printer.print(a_severity, a_type, a_callback_data);
+        auto const level =
+            callback->m_msg_printer.print(a_severity, a_type, a_callback_data);
+        auto const& term_lvl = callback->m_termination_level;
+        if (term_lvl.has_value() && *term_lvl <= level)
+        {
+            std::terminate();
+        }
     }
     else
     {
@@ -84,4 +99,10 @@ DebugCallback::debugCallback(
     return VK_FALSE; // The calling function should not be aborted
 }
 
-} // namespace gpu::hard
+void
+gpu::hard::DebugCallback::msgTermLevelCommand(core::Command& a_command)
+{
+    a_command.argCount(1).noVars();
+    std::string const& level_str = a_command.arguments[0];
+    set_termination_level(core::strToLogLevel(level_str));
+}

@@ -62,6 +62,8 @@ TEST_F(CommandTest, SubmitsOneTimeCommandSynchronously)
 
 TEST_F(CommandTest, RecordsImageLayoutBarriers)
 {
+    execCommand("vulkan msglvl __tests_memory");
+
     auto image = createTransferImage(3, 4);
 
     auto requirements = getLogicDevice().getImageMemoryRequirements(*image);

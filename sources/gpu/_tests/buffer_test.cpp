@@ -13,9 +13,10 @@
 namespace kustest
 {
 
-
 TEST_F(LogicFixture, MappedBufferAcceptsDataWithinCapacity)
 {
+    execCommand("vulkan msglvl __tests_memory");
+
     vk::BufferCreateInfo info;
     info.setSize(256).setUsage(vk::BufferUsageFlagBits::eTransferSrc);
     auto buffer       = getLogicDevice().createBufferUnique(info);
@@ -37,6 +38,8 @@ TEST_F(LogicFixture, MappedBufferAcceptsDataWithinCapacity)
 
 TEST_F(LogicFixture, StagingBufferUploadsPixelsIntoImage)
 {
+    execCommand("vulkan msglvl __tests_memory");
+
     const int size_x   = 3;
     const int size_y   = 4;
     const int size_all = size_x * size_y * 4;

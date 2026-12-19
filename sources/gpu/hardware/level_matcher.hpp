@@ -31,8 +31,8 @@ private:
     void removeRule(std::string const& a_name);
 
     void clearAllRules();
-    void addTestRules();
-    void addDefaultMessageLevels();
+    void addTestDefaultRules();
+    void addMemorySmallAllocationRule();
 
     static core::LogLevel severityToLogLevel(
         vk::DebugUtilsMessageSeverityFlagBitsEXT a_severity);

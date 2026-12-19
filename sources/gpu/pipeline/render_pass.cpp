@@ -6,20 +6,23 @@
 #include "gpu/utils/variable.hpp"
 
 gpu::pipeline::RenderPass::RenderPass(logic::Device& a_device,
-                                      vk::Format a_format)
-    : RenderPassBase(create(a_device, a_format), a_device),
+                                      vk::Format a_format,
+                                      bool a_use_swapchain)
+    : RenderPassBase(create(a_device, a_format, a_use_swapchain), a_device),
       m_clear_value(vk::ClearColorValue{1.0f, 0.0f, 0.0f, 0.0f})
 {
 }
 
 vk::RenderPass
-gpu::pipeline::RenderPass::create(logic::Device& a_device, vk::Format a_format)
+gpu::pipeline::RenderPass::create(logic::Device& a_device,
+                                  vk::Format a_format,
+                                  bool a_use_swapchain)
 {
     SCOPED_TRACE_INIT("render pass");
 
     vk::RenderPassCreateInfo info;
 
-    auto attachment  = createAttachmentDescription(a_format);
+    auto attachment  = createAttachmentDescription(a_format, a_use_swapchain);
     auto ref         = createAttachmentReference();
     auto description = createSubpassDescription(ref);
     auto dependency  = createSubpassDependency();
@@ -71,7 +74,8 @@ gpu::pipeline::RenderPass::createAttachmentReference()
 }
 
 std::vector<vk::AttachmentDescription>
-gpu::pipeline::RenderPass::createAttachmentDescription(vk::Format a_format)
+gpu::pipeline::RenderPass::createAttachmentDescription(vk::Format a_format,
+                                                       bool a_use_swapchain)
 {
     std::vector<vk::AttachmentDescription> result;
 
@@ -82,8 +86,16 @@ gpu::pipeline::RenderPass::createAttachmentDescription(vk::Format a_format)
         .setStoreOp(vk::AttachmentStoreOp::eStore)
         .setStencilLoadOp(vk::AttachmentLoadOp::eDontCare)
         .setStencilStoreOp(vk::AttachmentStoreOp::eDontCare)
-        .setInitialLayout(vk::ImageLayout::eUndefined)
-        .setFinalLayout(vk::ImageLayout::ePresentSrcKHR);
+        .setInitialLayout(vk::ImageLayout::eUndefined);
+
+    if (a_use_swapchain)
+    {
+        result.back().setFinalLayout(vk::ImageLayout::ePresentSrcKHR);
+    }
+    else
+    {
+        result.back().setFinalLayout(vk::ImageLayout::eColorAttachmentOptimal);
+    }
 
     return result;
 }

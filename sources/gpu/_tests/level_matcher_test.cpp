@@ -76,7 +76,7 @@ TEST_F(LevelMatcherTest, TestRulesDemoteKnownWarnings)
     execCommand("vulkan msglvl clear");
     check(false);
 
-    execCommand("vulkan msglvl __special_test_case");
+    execCommand("vulkan msglvl __tests_special_case");
     check(true);
 
     execCommand("vulkan msglvl clear");

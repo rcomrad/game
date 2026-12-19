@@ -7,15 +7,17 @@
 namespace gpu::hard
 {
 
-void
+core::LogLevel
 MsgPrinter::print(
     vk::DebugUtilsMessageSeverityFlagBitsEXT const a_severity,
     vk::DebugUtilsMessageTypeFlagsEXT const a_type,
     vk::DebugUtilsMessengerCallbackDataEXT const* a_callback_data) const
 {
-    auto const msg = std::format("Vulkan {} log: {}", getMsgType(a_type),
-                                 a_callback_data->pMessage);
-    writeLog(m_lvl_matcher.getLevel(a_severity, a_callback_data), msg);
+    auto const msg   = std::format("Vulkan {} log: {}", getMsgType(a_type),
+                                   a_callback_data->pMessage);
+    auto const level = m_lvl_matcher.getLevel(a_severity, a_callback_data);
+    writeLog(level, msg);
+    return level;
 }
 
 std::string

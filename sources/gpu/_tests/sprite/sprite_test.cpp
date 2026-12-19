@@ -7,6 +7,8 @@ namespace kustest
 
 TEST_F(SpriteFixture, SpriteBuildsViewAndPushData)
 {
+    execCommand("vulkan msglvl __tests_memory");
+
     const int size_x = 6;
     const int size_y = 4;
     auto texture     = createRawTexture(size_x, size_y);

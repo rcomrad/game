@@ -11,7 +11,7 @@
 gpu::hard::LevelMatcher::LevelMatcher()
 {
     REGISTRATE_COMMAND(msgLevelsCommand, "vulkan msglvl",
-                       "Manage Vulkan message-level rules.", "clear | default");
+                       "Manage Vulkan message-level rules.", "clear");
 }
 
 core::LogLevel
@@ -116,26 +116,27 @@ gpu::hard::LevelMatcher::clearAllRules()
 }
 
 void
-gpu::hard::LevelMatcher::addTestRules()
+gpu::hard::LevelMatcher::addTestDefaultRules()
 {
     // setTextRule(
     //     "Layer VK_LAYER_bandicam_helper uses API version 1.2 which is older",
     //     core::LogLevel::NONE);
-    // setTextRule("Layer VK_LAYER_OBS_HOOK uses API version 1.3 which is older",
+    // setTextRule("Layer VK_LAYER_OBS_HOOK uses API version 1.3 which is
+    // older",
     //             core::LogLevel::NONE);
     setTextRule("Both GPU Assisted Validation and Normal Core Check Validation "
                 "are enabled",
                 core::LogLevel::NONE);
     // setTextRule(
-    //     "vkCreateInstance(): Attempting to enable extension VK_EXT_debug_utils",
-    //     core::LogLevel::NONE);
+    //     "vkCreateInstance(): Attempting to enable extension
+    //     VK_EXT_debug_utils", core::LogLevel::NONE);
     // setTextRule("vkCreateDevice(): Internal Warning: Ray Query validation "
     //             "option was enabled",
     //             core::LogLevel::NONE);
 }
 
 void
-gpu::hard::LevelMatcher::addDefaultMessageLevels()
+gpu::hard::LevelMatcher::addMemorySmallAllocationRule()
 {
     setNameRule("BestPractices-vkBindBufferMemory-small-dedicated-allocation",
                 core::LogLevel::INFO);
@@ -156,28 +157,30 @@ gpu::hard::LevelMatcher::msgLevelsCommand(core::Command& a_command)
         clearAllRules();
         LOG_CMD("All Vulkan message-level rules cleared");
     }
-    else if (action == "default")
+    else if (action == "__test_default")
     {
         clearAllRules();
-        addDefaultMessageLevels();
-        LOG_CMD("Default Vulkan message-level rules set");
+        addTestDefaultRules();
+        LOG_CMD("Vulkan message-level rules default for tests now are imposed");
     }
-    else if (action == "__default_for_test")
+    else if (action == "__tests_memory")
     {
         clearAllRules();
-        addDefaultMessageLevels();
-        addTestRules();
-        LOG_CMD("__default_for_test Vulkan message-level rules set");
+        addTestDefaultRules();
+        addMemorySmallAllocationRule();
+        LOG_CMD("Vulkan message-level rules now ignores small dedicated memory "
+                "allocation");
     }
-    else if (action == "__special_test_case")
+    else if (action == "__tests_special_case")
     {
         clearAllRules();
+        addTestDefaultRules();
         setNameRule("test_msg_s", core::LogLevel::SPAM);
         setNameRule("test_msg_t", core::LogLevel::TRACE);
         setNameRule("test_msg_i", core::LogLevel::INFO);
         setNameRule("test_msg_w", core::LogLevel::WARN);
         setNameRule("test_msg_e", core::LogLevel::ERROR);
-        LOG_CMD("__special_test_case Vulkan message-level rules set");
+        LOG_CMD("Tests special message-level rules now imposed");
     }
     else
     {
