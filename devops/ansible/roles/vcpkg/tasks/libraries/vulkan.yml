@@ -17,12 +17,12 @@
     cmd: "vcpkg install {{ item }}:{{ vcpkg_triplet }}"
     chdir: "{{ vcpkg_dir }}"
   loop:
+    - vulkan-loader[wayland,xcb,xlib]
     - vulkan
     - vulkan-validationlayers
     - vulkan-tools
   when:
     - vcpkg_libraries.vulkan
-    - 'not (vcpkg_installed.stdout is search("(?m)^" ~ item ~ ":" ~ vcpkg_triplet ~ "\\s"))'
 
 - name: Register Vulkan Validation Layer
   vars:
