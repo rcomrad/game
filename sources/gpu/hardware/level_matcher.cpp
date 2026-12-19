@@ -10,8 +10,9 @@
 
 gpu::hard::LevelMatcher::LevelMatcher()
 {
+    addDebugDefaultRules();
     REGISTRATE_COMMAND(msgLevelsCommand, "vulkan msglvl",
-                       "Manage Vulkan message-level rules.", "clear");
+                       "Manage Vulkan message-level rules.", "clear | debug");
 }
 
 core::LogLevel
@@ -40,11 +41,6 @@ gpu::hard::LevelMatcher::getLevel(
     auto const it = m_name_rules.find(a_callback_data->pMessageIdName);
     if (m_name_rules.end() == it)
     {
-        if (a_severity == vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning)
-        {
-            int yy = 0;
-            ++yy;
-        }
         return severityToLogLevel(a_severity);
     }
     return it->second;
@@ -116,7 +112,7 @@ gpu::hard::LevelMatcher::clearAllRules()
 }
 
 void
-gpu::hard::LevelMatcher::addTestDefaultRules()
+gpu::hard::LevelMatcher::addDebugDefaultRules()
 {
     // setTextRule(
     //     "Layer VK_LAYER_bandicam_helper uses API version 1.2 which is older",
@@ -157,16 +153,16 @@ gpu::hard::LevelMatcher::msgLevelsCommand(core::Command& a_command)
         clearAllRules();
         LOG_CMD("All Vulkan message-level rules cleared");
     }
-    else if (action == "__test_default")
+    else if (action == "debug")
     {
         clearAllRules();
-        addTestDefaultRules();
-        LOG_CMD("Vulkan message-level rules default for tests now are imposed");
+        addDebugDefaultRules();
+        LOG_CMD("Vulkan message-level rules set for debugging");
     }
     else if (action == "__tests_memory")
     {
         clearAllRules();
-        addTestDefaultRules();
+        addDebugDefaultRules();
         addMemorySmallAllocationRule();
         LOG_CMD("Vulkan message-level rules now ignores small dedicated memory "
                 "allocation");
@@ -174,7 +170,7 @@ gpu::hard::LevelMatcher::msgLevelsCommand(core::Command& a_command)
     else if (action == "__tests_special_case")
     {
         clearAllRules();
-        addTestDefaultRules();
+        addDebugDefaultRules();
         setNameRule("test_msg_s", core::LogLevel::SPAM);
         setNameRule("test_msg_t", core::LogLevel::TRACE);
         setNameRule("test_msg_i", core::LogLevel::INFO);

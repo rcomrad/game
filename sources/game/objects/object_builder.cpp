@@ -2,10 +2,10 @@
 
 #include "kernel/framework/logger/basic/exception.hpp"
 
-#include "base_object.hpp"
-#include "object_info.hpp"
-#include "object_type.hpp"
-#include "objects.hpp"
+#include "game/objects/harness/object_info.hpp"
+#include "game/objects/harness/object_type.hpp"
+#include "game/objects/harness/objects.hpp"
+#include "game/objects/types/base_object.hpp"
 
 // namespace game::obj
 // {

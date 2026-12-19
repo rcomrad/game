@@ -126,3 +126,16 @@
   become: true
   ansible.builtin.command: ldconfig
   changed_when: false
+
+- name: Enable libstdc++ pretty-printers in GDB
+  ansible.builtin.blockinfile:
+    path: ~/.gdbinit
+    create: true
+    block: |
+      python
+      import sys, gdb
+      sys.path.insert(0, '/usr/share/gcc/python')
+      from libstdcxx.v6.printers import register_libstdcxx_printers
+      register_libstdcxx_printers(None)
+      gdb.execute_mi("-enable-pretty-printing")
+      end

@@ -2,7 +2,7 @@
 
 #include <optional>
 
-#include "object_type.hpp"
+#include "game/objects/harness/object_type.hpp"
 
 namespace game::obj
 {

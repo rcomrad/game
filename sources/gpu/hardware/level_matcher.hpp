@@ -31,7 +31,7 @@ private:
     void removeRule(std::string const& a_name);
 
     void clearAllRules();
-    void addTestDefaultRules();
+    void addDebugDefaultRules();
     void addMemorySmallAllocationRule();
 
     static core::LogLevel severityToLogLevel(

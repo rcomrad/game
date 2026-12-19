@@ -2,8 +2,9 @@
 
 #include "kernel/framework/logger/basic/include_me.hpp"
 
+#include "game/objects/harness/object_info.hpp"
+
 #include "coordinatable.hpp"
-#include "object_info.hpp"
 
 game::obj::Drawable::Drawable(const ObjectInfo& a_info) : Coordinatable(a_info)
 {

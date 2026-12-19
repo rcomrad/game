@@ -10,7 +10,7 @@
 
 #include "kernel/framework/include_me.hpp"
 
-#include "objects/object_info.hpp"
+#include "objects/harness/object_info.hpp"
 
 game::GameManager::GameManager(gpu::GPUManager& a_gpu_manager_ref)
     : m_gpu_manager_ref(a_gpu_manager_ref), m_objects(a_gpu_manager_ref)

@@ -1,14 +1,15 @@
 #include "object_manager.hpp"
 
+#include "game/objects/harness/object_info.hpp"
+
 #include "gpu/font/font_storage.hpp"
 #include "gpu/gpu_manager.hpp"
+#include "harness/object_type.hpp"
+#include "types/base_object.hpp"
+#include "types/drawable.hpp"
+#include "types/textable.hpp"
 
-#include "base_object.hpp"
-#include "drawable.hpp"
 #include "object_builder.hpp"
-#include "object_info.hpp"
-#include "object_type.hpp"
-#include "textable.hpp"
 
 game::obj::ObjectManager::ObjectManager(
     gpu::GPUManager const& a_gpu_manager_ref)

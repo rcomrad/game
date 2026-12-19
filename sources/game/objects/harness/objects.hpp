@@ -1,11 +1,12 @@
 #pragma once
 
-#include "base_object.hpp"
-#include "drawable.hpp"
-#include "hitable.hpp"
+#include "game/objects/types/base_object.hpp"
+#include "game/objects/types/drawable.hpp"
+#include "game/objects/types/hitable.hpp"
+#include "game/objects/types/textable.hpp"
+
 #include "object_info.hpp"
 #include "object_type.hpp"
-#include "textable.hpp"
 
 namespace game::obj
 {

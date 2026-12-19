@@ -7,6 +7,11 @@
 gpu::hard::DebugCallback::DebugCallback()
 {
     m_messenger_create_info = generateCreateInfo();
+
+    set_termination_level(core::LogLevel::WARN);
+    REGISTRATE_COMMAND(msgTermLevelCommand, "vulkan termlvl",
+                       "Manage Vulkan termination message-level.",
+                       "trace | info | warn | error | max");
 }
 
 void
@@ -29,11 +34,6 @@ gpu::hard::DebugCallback::subscribe(vk::Instance a_instance)
     // type and cannot be mixed with this handle.
     m_messenger = a_instance.createDebugUtilsMessengerEXTUnique(
         m_messenger_create_info, nullptr, m_dispatch);
-
-    set_termination_level(core::LogLevel::WARN);
-    REGISTRATE_COMMAND(msgTermLevelCommand, "vulkan termlvl",
-                       "Manage Vulkan termination message-level.",
-                       "trace | info | warn | error | max");
 }
 
 void

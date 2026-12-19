@@ -2,9 +2,9 @@
 
 #include "kernel/framework/logger/basic/include_me.hpp"
 
-#include "gpu/window/window.hpp"
+#include "game/objects/harness/object_info.hpp"
 
-#include "object_info.hpp"
+#include "gpu/window/window.hpp"
 
 game::obj::Coordinatable::Coordinatable(const ObjectInfo& a_info)
 {
