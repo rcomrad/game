@@ -2,10 +2,10 @@
 
 //--------------------------------------------------------------------------------
 
+#include "kernel/framework/command/command_data.hpp"
+
 #include <string>
 #include <unordered_map>
-
-#include "kernel/framework/command/command_data.hpp"
 
 //--------------------------------------------------------------------------------
 
@@ -22,16 +22,14 @@ public:
         RESET_VARS = 8
     };
 
-    StateStorage();
+    StateStorage(bool a_restore_state);
 
     void listenCommand(const std::string& a_comm, int a_type);
     void storeCommand(const CommandData& a_command);
     void applyCommands();
 
-    static void turnOffStateRestore();
-
 private:
-    static bool m_state_restore_flag;
+    bool m_state_restore_flag;
 
     struct CommandDataExt : public CommandData
     {

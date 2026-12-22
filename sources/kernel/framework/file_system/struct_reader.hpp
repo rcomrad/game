@@ -13,7 +13,7 @@
 
 #define MEMBER_CONCEPT(name) \
     template <typename T>    \
-    concept HasFluid_##name = requires(T obj) { obj.name; };
+    concept HasField_##name = requires(T obj) { obj.name; };
 
 MEMBER_CONCEPT(dimensions);
 MEMBER_CONCEPT(hitbox_offset);
@@ -30,7 +30,7 @@ MEMBER_CONCEPT(flags);
 MEMBER_CONCEPT(type);
 
 #define MEMBER_CHECK(name)               \
-    if constexpr (HasFluid_##name<T>)    \
+    if constexpr (HasField_##name<T>)    \
     {                                    \
         if (key == #name)                \
         {                                \

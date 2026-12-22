@@ -5,20 +5,17 @@
 #include "kernel/framework/logger/basic/include_me.hpp"
 #include "kernel/utility/string/parser.hpp"
 
-namespace core
-{
+constexpr const char* STATE_PATH      = "state";
+constexpr const char* STATE_FILE_NAME = "program_state.txt";
 
-bool StateStorage::m_state_restore_flag = true;
-constexpr const char* STATE_PATH        = "state";
-constexpr const char* STATE_FILE_NAME   = "program_state.txt";
-
-StateStorage::StateStorage()
+core::StateStorage::StateStorage(bool a_restore_state)
+    : m_state_restore_flag(a_restore_state)
 {
     KERNEL.addDataShortcut(STATE_PATH, std::filesystem::path(STATE_FILE_NAME));
 }
 
 void
-StateStorage::listenCommand(const std::string& a_comm, int a_type)
+core::StateStorage::listenCommand(const std::string& a_comm, int a_type)
 {
     if (m_storage.count(a_comm))
     {
@@ -26,8 +23,9 @@ StateStorage::listenCommand(const std::string& a_comm, int a_type)
     }
     m_storage.emplace(a_comm, CommandDataExt(a_comm, a_type));
 }
+
 void
-StateStorage::storeCommand(const CommandData& a_command)
+core::StateStorage::storeCommand(const CommandData& a_command)
 {
     auto it = m_storage.find(a_command.value);
     if (it == m_storage.end())
@@ -37,29 +35,37 @@ StateStorage::storeCommand(const CommandData& a_command)
     auto type  = it->second.type;
     auto& data = static_cast<CommandData&>(it->second);
 
-    if (type & MERGE_ARGS)
+    if (type & MERGE_ARGS && !(type & RESET_ARGS))
     {
         data.addArgs(a_command);
     }
-    else if (type & RESET_ARGS)
+    else if (type & RESET_ARGS && !(type & MERGE_ARGS))
     {
         data.resetArgs(a_command);
     }
+    else
+    {
+        THROW("Wrong args policy");
+    }
 
-    if (type & MERGE_VARS)
+    if (type & MERGE_VARS && !(type & RESET_VARS))
     {
         data.addVars(a_command);
     }
-    else if (type & RESET_VARS)
+    else if (type & RESET_VARS && !(type & MERGE_VARS))
     {
         data.resetVars(a_command);
+    }
+    else
+    {
+        THROW("Wrong vars policy");
     }
 
     dumpState();
 }
 
 void
-StateStorage::applyCommands()
+core::StateStorage::applyCommands()
 {
     if (!m_state_restore_flag) return;
 
@@ -78,15 +84,7 @@ StateStorage::applyCommands()
 }
 
 void
-StateStorage::turnOffStateRestore()
-{
-    m_state_restore_flag = false;
-}
-
-void
-StateStorage::dumpState()
+core::StateStorage::dumpState()
 {
     KERNEL.writeFile(m_storage, STATE_PATH);
 }
-
-} // namespace core
