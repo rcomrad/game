@@ -18,16 +18,16 @@ class FileParser
 {
 public:
     template <typename T>
-    static T parseFile(std::ifstream&& a_file)
+    static std::optional<T> parseFile(std::string& a_file_data)
     {
-        T result;
-        read(a_file, result);
+        std::optional<T> result;
+        parse(a_file_data, result);
         return result;
     }
 
 private:
-    bool read(std::ifstream& a_file, int& a_num);
-    bool read(std::ifstream& a_file, unsigned& a_num);
+    bool parse(std::ifstream& a_file, int& a_num);
+    bool parse(std::ifstream& a_file, unsigned& a_num);
     bool read(std::ifstream& a_file, float& a_num);
     bool read(std::ifstream& a_file, std::string& a_num);
 
