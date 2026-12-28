@@ -2,10 +2,8 @@
 
 //------------------------------------------------------------------------------
 
-#include <string>
+#include <cstdint>
 #include <string_view>
-
-#include "kernel/utility/type/type_id.hpp"
 
 //------------------------------------------------------------------------------
 
@@ -14,17 +12,65 @@ namespace utils
 
 struct ASCIIBox
 {
-    int64_t data[2];
+public:
+    constexpr ASCIIBox()
+    {
+        data[1] = data[0] = 0;
+    }
 
-    ASCIIBox();
-    ASCIIBox(const char* str);
-    ASCIIBox(std::string_view str);
-    ASCIIBox(const std::string& str);
+    constexpr ASCIIBox(char const* a_str)
+    {
+        set(a_str);
+    }
 
-    void set(const char* str);
+    constexpr ASCIIBox(std::string_view const a_str)
+    {
+        set(a_str);
+    }
 
-    void set(int8_t num);
-    bool get(int8_t num);
+    constexpr void set(char const a_ch)
+    {
+        data[getBase(a_ch)] |= getMask(a_ch);
+    }
+
+    constexpr void set(char const* a_str)
+    {
+        while (*a_str)
+        {
+            set(*a_str);
+            ++a_str;
+        }
+    }
+
+    constexpr void set(std::string_view const a_str)
+    {
+        for (char const ch : a_str)
+        {
+            set(ch);
+        }
+    }
+
+    [[nodiscard]]
+    constexpr bool get(char const a_ch) const
+    {
+        return data[getBase(a_ch)] & getMask(a_ch);
+    }
+
+private:
+    // TODO: is std::array faster?
+    std::uint64_t data[2];
+
+    static constexpr unsigned getBase(char const a_ch)
+    {
+        // TODO: debug asserts
+        return static_cast<unsigned char>(a_ch) >> 6;
+    }
+
+    static constexpr std::uint64_t getMask(char const a_ch)
+    {
+        // TODO: debug asserts
+        return 1ULL << (a_ch & 63);
+    }
 };
 
 } // namespace utils
