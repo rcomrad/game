@@ -18,12 +18,12 @@ public:
         data[1] = data[0] = 0;
     }
 
-    constexpr ASCIIBox(char const* a_str)
+    constexpr ASCIIBox(char const* a_str) : ASCIIBox()
     {
         set(a_str);
     }
 
-    constexpr ASCIIBox(std::string_view const a_str)
+    constexpr ASCIIBox(std::string_view const a_str) : ASCIIBox()
     {
         set(a_str);
     }
