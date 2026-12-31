@@ -90,4 +90,17 @@ TEST(ASCIIBoxTest, MixedCallsAccumulate)
     EXPECT_FALSE(box.get(':'));
 }
 
+TEST(ASCIIBoxTest, IgnoresNonAsciiBytes)
+{
+    ASCIIBox box;
+    for (int i = 128; i < 256; ++i)
+    {
+        const auto ch = static_cast<char>(i);
+        box.set(ch);
+        EXPECT_FALSE(box.get(ch));
+    }
+    for (int i = 0; i < 128; ++i)
+        EXPECT_FALSE(box.get(static_cast<char>(i)));
+}
+
 } // namespace

@@ -30,7 +30,10 @@ public:
 
     constexpr void set(char const a_ch)
     {
-        data[getBase(a_ch)] |= getMask(a_ch);
+        if (static_cast<unsigned char>(a_ch) < 128)
+        {
+            data[getBase(a_ch)] |= getMask(a_ch);
+        }
     }
 
     constexpr void set(char const* a_str)
@@ -53,7 +56,8 @@ public:
     [[nodiscard]]
     constexpr bool get(char const a_ch) const
     {
-        return data[getBase(a_ch)] & getMask(a_ch);
+        return static_cast<unsigned char>(a_ch) < 128 &&
+               (data[getBase(a_ch)] & getMask(a_ch));
     }
 
 private:
@@ -62,13 +66,11 @@ private:
 
     static constexpr unsigned getBase(char const a_ch)
     {
-        // TODO: debug asserts
         return static_cast<unsigned char>(a_ch) >> 6;
     }
 
     static constexpr std::uint64_t getMask(char const a_ch)
     {
-        // TODO: debug asserts
         return 1ULL << (a_ch & 63);
     }
 };

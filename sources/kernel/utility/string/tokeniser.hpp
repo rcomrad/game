@@ -2,13 +2,11 @@
 
 #include "kernel/utility/datastructs/ascii_box.hpp"
 
+#include <charconv>
+#include <memory>
 #include <optional>
 #include <string_view>
-
-namespace utils
-{
-class ASCIIBox;
-}
+#include <type_traits>
 
 namespace core
 {
@@ -16,24 +14,44 @@ namespace core
 class Tokeniser
 {
 public:
-    Tokeniser(std::string_view const a_str,
-              std::string_view const a_whitespaces = ",: \t\n\r\0");
+    explicit Tokeniser(std::string_view a_str);
 
-    std::optional<std::string_view> nextToken();
-    std::vector<std::string_view> sequenceRead(char const a_begin,
-                                               char const a_end,
-                                               char const a_);
+    template <typename T>
+        requires(std::is_arithmetic_v<T> && !std::is_same_v<T, bool>)
+    std::optional<T> readNumber()
+    {
+        advance();
+        if (m_str.empty())
+        {
+            return std::nullopt;
+        }
 
-    bool consume(char const a_ch);
-    std::optional<std::string_view> getLine(char const a_ch);
+        T value;
+        auto const [ptr, ec] =
+            std::from_chars(std::to_address(m_str.begin()),
+                            std::to_address(m_str.end()), value);
+        if (std::errc{} != ec)
+        {
+            return std::nullopt;
+        }
+        m_str.remove_prefix(ptr - m_str.data());
+        return value;
+    }
+
+    std::optional<bool> readBool();
+    std::optional<std::string_view> readIdentifier();
+    std::optional<std::string_view> readString();
+
+    bool consume(char a_ch);
     bool isFinished() const;
 
 private:
-    utils::ASCIIBox m_whitespaces;
-    std::string_view const m_str;
-    size_t m_cur_pos;
+    static constexpr utils::ASCIIBox WHITESPACES{" \t\r\n"};
+    static constexpr utils::ASCIIBox BOUNDARIES{" \t\r\n{}[],:"};
 
-    bool shiftPosition(bool const a_delimiter_switch);
+    std::string_view m_str;
+
+    void advance();
 };
 
 } // namespace core
