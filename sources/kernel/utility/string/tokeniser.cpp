@@ -9,7 +9,7 @@ core::Tokeniser::Tokeniser(std::string_view const a_str,
 std::optional<std::string_view>
 core::Tokeniser::nextToken()
 {
-    if (shiftPosition(true)) [[unlikely]]
+    if (!shiftPosition(true)) [[unlikely]]
     {
         return std::nullopt;
     }
@@ -22,7 +22,7 @@ core::Tokeniser::nextToken()
 bool
 core::Tokeniser::consume(char const a_ch)
 {
-    if (shiftPosition(true)) [[unlikely]]
+    if (!shiftPosition(true)) [[unlikely]]
     {
         return false;
     }
