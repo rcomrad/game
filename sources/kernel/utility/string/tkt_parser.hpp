@@ -1,14 +1,11 @@
 #pragma once
 
-#include "kernel/framework/logger/basic/include_me.hpp"
-#include "kernel/utility/type/declaration/pair.hpp"
-
 #include <array>
-#include <fstream>
+#include <cstddef>
 #include <optional>
-#include <string>
-#include <unordered_map>
-#include <unordered_set>
+#include <string_view>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 #include "tokeniser.hpp"
@@ -26,7 +23,7 @@ public:
     {
         Tokeniser tokeniser(a_data);
         std::optional<T> result(std::in_place);
-        if (parse(a_data, *result) || !tokeniser.isFinished()) [[unlikely]]
+        if (!parse(tokeniser, *result) || !tokeniser.isFinished()) [[unlikely]]
         {
             return std::nullopt;
         }
@@ -34,185 +31,157 @@ public:
     }
 
 private:
-    template <class T>
-        requires std::is_arithmetic_v<T>
-    static bool parse(Tokeniser& a_data, T& a_res)
+    template <typename T>
+    static bool parse(Tokeniser& a_data, T& a_value)
+        requires requires { a_data.readData(a_value); }
     {
-        auto data = a_data.nextToken();
-        if (!data.has_value()) [[unlikely]]
-        {
-            return false;
-        }
-        auto [ptr, ec] = std::from_chars(data->begin(), data->end(), a_res);
-
-        if (ec == std::errc::invalid_argument) [[unlikely]]
-        {
-            LOG_ERROR("Not a number: '%s'", *data);
-        }
-        else if (ec == std::errc::result_out_of_range) [[unlikely]]
-        {
-            LOG_ERROR("Out of range: '%s'", *data);
-        }
-
-        return ptr == data->end();
+        return a_data.readData(a_value);
     }
-    static inline bool parse(Tokeniser& a_data, std::string& a_res)
+
+    template <typename T>
+    static bool parse(Tokeniser& a_data, std::optional<T>& a_value)
     {
-        auto has_beg = a_data.consume('`');
-        if (!has_beg) [[unlikely]]
+        return parse(a_data, a_value.emplace());
+    }
+
+    static bool blockParse(Tokeniser& a_data,
+                           char const a_begin,
+                           char const a_end,
+                           auto const& a_read)
+    {
+        if (!a_data.consumeWithSpace(a_begin)) [[unlikely]]
         {
             return false;
         }
-        data = a_data.getLine("`");
-        if (!data.has_value()) [[unlikely]]
+
+        do
+        {
+            if (!a_read()) [[unlikely]]
+            {
+                return false;
+            }
+        } while (a_data.consumeExact(','));
+
+        return a_data.consumeWithSpace(a_end);
+    }
+
+    template <typename T>
+        requires requires(T const& a_pair) {
+            a_pair.first;
+            a_pair.second;
+        }
+    static bool parse(Tokeniser& a_data, T& a_pair)
+    {
+        std::size_t count      = 0;
+        auto const readElement = [&]
+        {
+            switch (count++)
+            {
+                case 0:
+                    return parse(a_data, a_pair.first);
+                case 1:
+                    return parse(a_data, a_pair.second);
+                default:
+                    [[unlikely]] return false;
+            }
+        };
+        return blockParse(a_data, '{', '}', readElement) && 2 == count;
+    }
+
+    template <typename T>
+        requires requires {
+            typename T::key_type;
+            typename T::mapped_type;
+        }
+    static bool parse(Tokeniser& a_data, T& a_map)
+    {
+        auto const readEntry = [&]
+        {
+            std::pair<typename T::key_type, typename T::mapped_type> entry;
+            return parse(a_data, entry) &&
+                   a_map.emplace(std::move(entry)).second;
+        };
+        return blockParse(a_data, '[', ']', readEntry);
+    }
+
+    template <typename T>
+        requires std::is_same_v<typename T::key_type, typename T::value_type>
+    static bool parse(Tokeniser& a_data, T& a_set)
+    {
+        auto const readKey = [&]
+        {
+            typename T::key_type key{};
+            return parse(a_data, key) && a_set.emplace(std::move(key)).second;
+        };
+        return blockParse(a_data, '[', ']', readKey);
+    }
+
+    template <typename T, std::size_t N>
+    static bool parse(Tokeniser& a_data, std::array<T, N>& a_array)
+    {
+        std::size_t count      = 0;
+        auto const readElement = [&]
+        { return count < N && parse(a_data, a_array[count++]); };
+        return blockParse(a_data, '[', ']', readElement) && N == count;
+    }
+
+    template <typename T>
+    static bool parse(Tokeniser& a_data, std::vector<T>& a_values)
+    {
+        auto const readValue = [&]
+        { return parse(a_data, a_values.emplace_back()); };
+        return blockParse(a_data, '[', ']', readValue);
+    }
+
+    static bool parse(Tokeniser& a_data, std::vector<bool>::reference a_value)
+    {
+        bool value;
+        if (!parse(a_data, value)) [[unlikely]]
         {
             return false;
         }
-        a_res = *data;
+        a_value = value;
         return true;
     }
 
     template <typename T>
-    static bool parse(Tokeniser& a_data, std::optional<T>& a_num)
+    static bool parse(Tokeniser& a_data, T& a_object)
     {
-        a_num.emplace();
-        return parse(a_file, *a_num);
-    }
-
-    template <typename KeyT, typename ValueT>
-    static bool blockParse(Tokeniser& a_data,
-                           std::function<bool(Tokeniser&)> a_pars,
-                           char const a_beg,
-                           char const a_end)
-    {
-        if (!a_data.consume(a_beg)) [[unlikely]]
+        auto const readField = [&]
         {
-            return false;
-        }
-
-        while (a_data.consume(',', WHITESPACES))
-        {
-            if (!a_pars(a_data)) [[unlikely]]
+            auto const name = a_data.readIdentifier();
+            if (!name) [[unlikely]]
             {
                 return false;
             }
-        }
 
-        return a_data.consume(a_end);
+#define TKT_MEMBER(field)                         \
+    if constexpr (requires { a_object.field; })   \
+    {                                             \
+        if (#field == *name)                      \
+        {                                         \
+            return parse(a_data, a_object.field); \
+        }                                         \
     }
 
-    template <typename T>
-    concept PairLike = requires(T a_pair) {
-        a_pair.first;
-        a_pair.second;
-    };
+            TKT_MEMBER(dimensions)
+            TKT_MEMBER(hitbox_offset)
+            TKT_MEMBER(animation)
+            TKT_MEMBER(name)
+            TKT_MEMBER(size)
+            TKT_MEMBER(color)
+            TKT_MEMBER(level)
+            TKT_MEMBER(texture)
+            TKT_MEMBER(text)
+            TKT_MEMBER(ndc)
+            TKT_MEMBER(coordinates)
+            TKT_MEMBER(flags)
+            TKT_MEMBER(type)
+#undef TKT_MEMBER
 
-    template <typename T1,
-              typename T2,
-              template <typename, typename> class PairType>
-        requires PairLike<PairType<T1, T2>>
-    static bool parse(Tokeniser& a_data, PairType<T1, T2>& a_pair)
-    {
-        uint8_t flag = 0;
-        return blockParse(a_data,
-                          [&](Tokeniser& a_tok)
-                          {
-                              if (0 == flag)
-                              {
-                                  if (!read(a_tok, a_pair.first)) [[unlikely]]
-                                  {
-                                      return false;
-                                  }
-                              }
-                              else if (1 == flag)
-                              {
-                                  if (!read(a_tok, a_pair.second)) [[unlikely]]
-                                  {
-                                      return false;
-                                  }
-                              }
-                              return ++flag < 3;
-                          });
-    }
-
-    template <typename T>
-    static bool parse(Tokeniser& a_data, T& a_t)
-    {
-
-#define MEMBER_CHECK(field)                  \
-    if constexpr (requires { a_t.field; })   \
-        if (#field == name)                  \
-        {                                    \
-            return parse(a_data, a_t.field); \
-        }
-
-        return blockParse(a_data,
-                          [&](Tokeniser& a_tok)
-                          {
-                              auto name = a_data.nextToken();
-                              MEMBER_CHECK(dimensions);
-                              MEMBER_CHECK(hitbox_offset);
-                              MEMBER_CHECK(animation);
-                              MEMBER_CHECK(name);
-                              MEMBER_CHECK(size);
-                              MEMBER_CHECK(color);
-                              MEMBER_CHECK(level);
-                              MEMBER_CHECK(texture);
-                              MEMBER_CHECK(text);
-                              MEMBER_CHECK(ndc);
-                              MEMBER_CHECK(coordinates);
-                              MEMBER_CHECK(flags);
-                              MEMBER_CHECK(type);
-                              return false;
-                          });
-    }
-
-    template <typename KeyT, typename ValueT>
-    static bool parse(Tokeniser& a_data,
-                      std::unordered_map<KeyT, ValueT>& a_map)
-    {
-        return blockParse(a_data,
-                          [&](Tokeniser& a_tok)
-                          {
-                              std::pair<KeyT, ValueT> record;
-                              auto result = read(a_tok, record);
-                              a_map.emplace(std::move(record));
-                              return result;
-                          });
-    }
-
-    template <typename KeyT>
-    static bool core::read(Tokeniser& a_data, std::unordered_set<KeyT>& a_set)
-    {
-        return arrayParse(a_data,
-                          [&](Tokeniser& a_tok)
-                          {
-                              KeyT key;
-                              auto result = read(a_tok, key);
-                              a_map.emplace(std::move(key));
-                              return result;
-                          });
-    }
-
-    template <typename ValueT, size_t ElementCount>
-    static bool core::read(Tokeniser& a_data,
-                           std::array<ValueT, ElementCount>& a_array)
-    {
-        size_t cnt = 0;
-        auto res   = arrayParse(a_data, [&](Tokeniser& a_tok)
-                                { return read(a_tok, a_array.at(cnt++)); });
-        return res && ElementCount == cnt;
-    }
-
-    template <typename ValueT>
-    static bool core::read(Tokeniser& a_data, std::vector<ValueT>& a_vac)
-    {
-        return arrayParse(a_data,
-                          [&](Tokeniser& a_tok)
-                          {
-                              ValueT value;
-                                  return read(a_tok, a_vac.emplace_back();
-                          });
+            [[unlikely]] return false;
+        };
+        return blockParse(a_data, '{', '}', readField);
     }
 };
 

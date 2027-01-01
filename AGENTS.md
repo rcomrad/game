@@ -4,6 +4,8 @@ Apply these rules to implementation, refactoring, tests and reviews in this repo
 
 ## Working with the user
 
+- **Flag architectural conflicts immediately, before writing a workaround.** If the available API forces a caller to duplicate another class's logic, bypass encapsulation or rely on undocumented side effects, pause that part of the task. Show the concrete operation that is missing, identify its owner, explain the impact on existing callers and propose the smallest clean design. Get agreement before implementing it. Continue independent work. Passing tests do not justify a workaround.
+- **Never tailor production code to a test. Stop and ask the user immediately if a proposed fix depends on the specific test data.** Hardcoding field names, values or branches from a fixture or example is a workaround, even when it only extends an existing list. Show which input exposes the limitation, why the proposed change would only cover that case and what general solution is available. Wait for explicit agreement on the approach before changing the implementation or the affected tests.
 - Answer a question about code by explaining the current behavior. Trace a concrete input when useful. Treat a proposed alternative as a discussion until the user asks for an edit. Once asked, make the change and verify it.
 - **Ask before changing previously agreed logic** unless the user has explicitly requested that change. A correction to an example alone does not establish a new grammar rule. A suggestion about a file or class is a starting point for investigating ownership.
 - If a test conflicts with agreed behavior, reproduce it first. Show the smallest input, the observed result and the two possible outcomes. Ask which behavior to keep before changing either side. Fix an unambiguous implementation bug directly.
@@ -18,16 +20,20 @@ Apply these rules to implementation, refactoring, tests and reviews in this repo
 
 ## Design and implementation
 
+**Never introduce `friend` declarations in this project.** This includes classes, structs, functions, operators and tests. Respect private access even when a caller would be simpler with direct access. Do not expose a helper, widen its visibility or add a public forwarding method just to bypass that boundary. Use the owner's public operations. If they cannot express the requirement, explain the missing capability and agree on the design with the user before changing the interface.
+
 1. Read the current implementation, public and private interfaces, direct callers, analogous features, fixtures and tests. Identify the observable requirement, the state owner, and when the behavior must first take effect.
 2. Find the existing operation, command, hook, factory or fixture that already controls the behavior. Prefer reuse, then a narrow extension of the owner, then an adapter at a real boundary. Introduce a new interface only when the existing path cannot meet the requirement.
 3. Before changing three or more layers, trace the call chain. Check whether a supported entry point avoids forwarding parameters through every constructor. Preserve initialization order, cleanup on failure and all existing callers.
 4. Give each invariant, conversion, validation rule and default one owner. Avoid duplicate state, parallel configuration paths and stored values that can be derived cheaply. Keep helpers and mutable containers private. Avoid process-wide queries, getters and test-only production APIs added for convenience.
-5. Keep refactors behavior-preserving. Leave unrelated logging, initialization, defaults and fixtures alone. Justify changes to shared infrastructure independently and cover them with focused regression tests.
+5. **Avoid pass-through functions and redundant result conversions.** Trace where a value is produced and where it is needed. If several overloads only unwrap an optional, assign the value and return success, move that common operation to the producer. When the destination already exists, consider overloaded `bool readData(T&)` functions that write to it directly. Keep separate adapters only when they perform a necessary conversion, enforce a contract or manage ownership. Preserve the destination on failure when the contract requires it.
+6. Keep refactors behavior-preserving. Leave unrelated logging, initialization, defaults and fixtures alone. Justify changes to shared infrastructure independently and cover them with focused regression tests.
 
 ### C++ conventions
 
 - Follow `.clang-format`, the target's actual C++ standard and the surrounding file. Use four spaces, `PascalCase` types, `camelCase` functions, `m_` fields, `a_` parameters and `.hpp` / `.cpp` pairs.
 - Write `auto const value`, `T const&` and `char const*`. Omit redundant top-level `const` on by-value parameters in public declarations. Put constants on the left of symmetric `==` and `!=` comparisons, e.g. `std::errc{} != ec`.
+- Name related operations consistently. Use the same verb and make the distinction explicit in both names, e.g. `readData` and `readIdentifier` for different inputs, or `consumeExact` and `consumeWithSpace` for different whitespace rules. Use overloads when only the destination type differs.
 - Preserve established names. Inline trivial one-use aliases. Keep locals that clarify a result, lifetime or reused expression. Add comments only for non-obvious reasons, ownership or constraints. Avoid cosmetic churn, obsolete code and unexplained TODOs.
 - Prefer small cohesive classes and composition. Avoid free functions and global state except at necessary boundaries such as `main` and C entry points. Avoid unnecessary templates, allocation, casts and dynamic dispatch.
 - Include direct dependencies where used. Keep template definitions visible where needed and put nontrivial implementation in `.cpp` when practical. Check that CMake actually includes new sources and excludes tests from production.
@@ -50,7 +56,8 @@ Check [Tokeniser](sources/kernel/utility/string/tokeniser.hpp), [its implementat
 - Use ASCII examples and backtick-delimited strings. Preserve whitespace inside strings. A returned `string_view` borrows the input. Use `find` for a single literal terminator, `ASCIIBox` for repeated character classification, and the end pointer from `from_chars` to avoid scanning numbers twice.
 - Each delimiter has one owner. In `name: 42`, `readIdentifier()` returns `name` and consumes the adjacent colon. Reject an empty name or whitespace before the colon. Stop at the first boundary, including `}`. A search for a colon across the next field would lose the error.
 - The structure parser matches field names and checks separators and nesting. Keep primitive reads independent of collection grammar. Avoid adding field-name restrictions or numeric policy without an agreed requirement.
-- `consume(ch)` checks only the current character and advances only on a match. The readers call private `advance()` first. They may discard leading whitespace even on failure. For `" :"`, a failed identifier read leaves `:` available to `consume(':')`.
+- Only `Tokeniser` may call its private `advance()`. Both `TKTParser` and tests must use the public API. The parser decides where whitespace is legal. The tokeniser owns whitespace classification and skipping. Never recreate `advance()` in the parser by chaining `consumeExact()` calls for individual whitespace characters.
+- `consumeExact(ch)` checks only the current character and advances only on a match. `consumeWithSpace(ch)` and the readers call `advance()` first. They may discard leading whitespace even on failure. For `" :"`, a failed identifier read leaves `:` available to `consumeExact(':')`.
 - `isFinished()` returns true only for the remaining bytes `"\n"` or `"\n\r"`. In `FailedReadsPreserveInput`, it returns true after the final value. A subsequent read skips the terminator, leaving an empty view, so `isFinished()` then returns false.
 
 ## Kernel commands

@@ -3,7 +3,7 @@
 namespace core
 {
 
-Tokeniser::Tokeniser(std::string_view a_str) : m_str(a_str)
+Tokeniser::Tokeniser(std::string_view const a_str) : m_str(a_str)
 {
 }
 
@@ -16,21 +16,43 @@ Tokeniser::advance()
     }
 }
 
-std::optional<bool>
-Tokeniser::readBool()
+bool
+Tokeniser::readData(bool& a_value)
 {
     advance();
     if (m_str.starts_with("true"))
     {
+        a_value = true;
         m_str.remove_prefix(4);
         return true;
     }
     if (m_str.starts_with("false"))
     {
+        a_value = false;
         m_str.remove_prefix(5);
+        return true;
+    }
+    [[unlikely]] return false;
+}
+
+bool
+Tokeniser::readData(std::string& a_value)
+{
+    advance();
+    if (!m_str.starts_with('`')) [[unlikely]]
+    {
         return false;
     }
-    return std::nullopt;
+
+    auto const end = m_str.find('`', 1);
+    if (std::string_view::npos == end) [[unlikely]]
+    {
+        return false;
+    }
+
+    a_value.assign(m_str, 1, end - 1);
+    m_str.remove_prefix(end + 1);
+    return true;
 }
 
 std::optional<std::string_view>
@@ -41,7 +63,7 @@ Tokeniser::readIdentifier()
     {
         if (BOUNDARIES.get(m_str[i]))
         {
-            if (':' == m_str[i] && i > 0)
+            if (':' == m_str[i] && i > 0) [[likely]]
             {
                 auto const name = m_str.substr(0, i);
                 m_str.remove_prefix(i + 1);
@@ -50,38 +72,25 @@ Tokeniser::readIdentifier()
             return std::nullopt;
         }
     }
-    return std::nullopt;
-}
-
-std::optional<std::string_view>
-Tokeniser::readString()
-{
-    advance();
-    if (!m_str.starts_with('`'))
-    {
-        return std::nullopt;
-    }
-
-    auto const end = m_str.find('`', 1);
-    if (std::string_view::npos == end)
-    {
-        return std::nullopt;
-    }
-
-    auto const value = m_str.substr(1, end - 1);
-    m_str.remove_prefix(end + 1);
-    return value;
+    [[unlikely]] return std::nullopt;
 }
 
 bool
-Tokeniser::consume(char a_ch)
+Tokeniser::consumeExact(char const a_ch)
 {
-    if (!m_str.starts_with(a_ch))
+    if (!m_str.starts_with(a_ch)) [[unlikely]]
     {
         return false;
     }
     m_str.remove_prefix(1);
     return true;
+}
+
+bool
+Tokeniser::consumeWithSpace(char const a_ch)
+{
+    advance();
+    return consumeExact(a_ch);
 }
 
 bool
